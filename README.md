@@ -117,7 +117,7 @@ backend/
   tracing/     events -> Trace: lattice_builder, layout, messages, generator,
                schema (Pydantic), replay, context_tools (limits, iceberg)
   api/         FastAPI app: datasets, algorithms, estimate, trace
-  tests/       569 tests
+  tests/       623 tests
   graphing/    the older matplotlib lattice, used by main.py, not by the API
 frontend/
   src/api/     typed client generated from docs/openapi.json
@@ -144,7 +144,7 @@ Two things worth knowing before changing anything:
 ## Tests
 
 ```bash
-python3 -m pytest                  # 569, from the repository root
+python3 -m pytest                  # 623, from the repository root
 ruff check backend
 
 cd frontend && npm test            # 85, Vitest

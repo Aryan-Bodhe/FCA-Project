@@ -451,8 +451,12 @@ historical value, but do not use them as the source of truth for the active
   `test_context_tools.py` (validation, sub-contexts, iceberg, estimates),
   `test_layout.py` (positions, separation, crossings),
   `test_generator.py` (traces, truncation, golden files),
-  `test_api.py` (every route, via `fastapi.testclient`). The 100x50 dataset is
-  used only where a cap must be shown to work.
+  `test_api.py` (every route via `fastapi.testclient`, plus the static/SPA
+  layer against a stand-in dist built in a tmpdir),
+  `test_stepping.py` (Next-then-Back equality, monotone growth, node identity
+  and rejection reasons, over every dataset x algorithm x granularity a user
+  can pick). The 100x50 dataset is used only where a cap must be shown to
+  work.
 - [`backend/testing/test_algo_correctness.py`](./backend/testing/test_algo_correctness.py):
   older benchmark/correctness script intended to compare algorithms. It calls
   obsolete APIs (`algo.prepare`, constructorless algorithms, and `len` on
@@ -520,7 +524,7 @@ Run the test suite from the repository root (no GUI required):
 
 ```bash
 source .venv/bin/activate
-python3 -m pytest        # 569 tests
+python3 -m pytest        # 623 tests
 ruff check backend       # the configured gate; `ruff format` is NOT used here,
                          # the repository has never been formatted with it
 ```
