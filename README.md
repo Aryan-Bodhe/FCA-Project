@@ -81,6 +81,22 @@ diagram uses **reduced labelling** — each attribute written once, at the highe
 concept whose intent contains it, and each object once, at the lowest concept
 whose extent contains it.
 
+**Read a real lattice.** `data/fca_solar_system.csv` is the example worth
+opening second: the eight planets and the five dwarf planets, described by
+thresholds on real measurements — radius, distance from the sun, moon count —
+plus rings, atmosphere, a solid surface, a short day and an eccentric orbit.
+Because the thresholds nest, the lattice has long **chains** you can follow
+down the diagram: `Radius_over_1000km`, `_3000km`, `_10000km`, `_30000km`,
+`_60000km`, ending at Jupiter alone. 60 concepts in 128 edges.
+
+No column names the gas giants, and six independent measurements land on
+them anyway. Bigger than 10,000 km, beyond 5 AU, more than four moons, has
+rings, has an atmosphere, a day under 24 hours: six separate facts, one
+concept, the same four bodies. That coincidence is the argument for the
+method, and the diagram shows it rather than the data asserting it. The numbers come from
+`backend/scripts/make_solar_dataset.py`, so they can be checked rather than
+trusted.
+
 **Bring your own data.** Upload a CSV in the same shape as `data/` (first column
 object ids, the rest 0/1 attributes). It is validated and held in memory only —
 nothing is written to disk.
@@ -137,7 +153,7 @@ backend/
   tracing/     events -> Trace: lattice_builder, layout, messages, generator,
                schema (Pydantic), replay, context_tools (limits, iceberg)
   api/         FastAPI app: datasets, algorithms, estimate, trace
-  tests/       623 tests
+  tests/       653 tests
   graphing/    the older matplotlib lattice, used by main.py, not by the API
 frontend/
   src/api/     typed client generated from docs/openapi.json
@@ -146,7 +162,9 @@ frontend/
   src/components/  source panel, controls, explanation, cross-table
 docs/
   openapi.json, trace-format.md, examples/*.json (golden traces)
-data/          four Boolean contexts, 5x9 to 100x50
+data/          five Boolean contexts, 5x9 to 100x50
+scripts/       in backend/: export_openapi, make_example_traces,
+               make_solar_dataset (the solar-system CSV's provenance)
 papers/        the FCA visualisation paper the airlines example comes from
 ```
 
@@ -170,7 +188,7 @@ make check        # everything: ruff, eslint, tsc, 623 pytest, 85 vitest
 or individually:
 
 ```bash
-python3 -m pytest                  # 623, from the repository root
+python3 -m pytest                  # 653, from the repository root
 ruff check backend
 
 cd frontend && npm test            # 95, Vitest

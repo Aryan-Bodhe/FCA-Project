@@ -292,6 +292,10 @@ the research scripts, rather than comparing lists.
   `above_support()` is the iceberg (minimum-support) filter, an order filter of
   the lattice; `count_concepts()` is the pre-flight estimate that stops at a cap.
   Limits live here: `DEFAULT_MAX_CONCEPTS = 500`, `HARD_MAX_CONCEPTS = 2000`.
+- [`backend/scripts/make_solar_dataset.py`](./backend/scripts/make_solar_dataset.py):
+  writes `data/fca_solar_system.csv` from a table of real measurements plus the
+  thresholds that scale them. It is the dataset's provenance: the CSV is an
+  artefact of it, pinned by `test_solar_dataset.py`.
 - [`backend/scripts/make_example_traces.py`](./backend/scripts/make_example_traces.py):
   regenerates the golden traces in `docs/examples/`; `test_generator.py` checks
   they are not stale.
@@ -481,6 +485,9 @@ historical value, but do not use them as the source of truth for the active
   random permutations), `test_schema.py` (schema + `tiny_trace.json`),
   `test_events.py` (events-vs-run equality, candidate bookkeeping),
   `test_context_tools.py` (validation, sub-contexts, iceberg, estimates),
+  `test_solar_dataset.py` (that CSV still follows from the measurements, the
+  ordinal scales still nest, the attribute concepts still match the
+  astronomy),
   `test_layout.py` (positions, separation, crossings),
   `test_generator.py` (traces, truncation, golden files),
   `test_api.py` (every route via `fastapi.testclient`, plus the static/SPA
@@ -513,6 +520,16 @@ loader uses `index_col=0`, so keep that leading identifier column.
 - [`data/fca_airlines.csv`](./data/fca_airlines.csv): 5 airlines × 9
   attributes, the default demo. Labels include `Air_Canada`, `Europe`, and
   the source spelling `Carribean`.
+- [`data/fca_solar_system.csv`](./data/fca_solar_system.csv): 13 bodies × 18
+  attributes, 60 concepts, the real-data example with structure. Objects are
+  the eight planets and the five IAU dwarf planets; most columns are **ordinal
+  scales** (`Radius_over_1000km` ⊃ `_3000km` ⊃ `_10000km` ⊃ `_30000km` ⊃
+  `_60000km`, and likewise for distance and moon count), so the lattice
+  contains long chains rather than only a wide middle. Generated, not
+  hand-written: the measurements live in
+  [`backend/scripts/make_solar_dataset.py`](./backend/scripts/make_solar_dataset.py)
+  and `backend/tests/test_solar_dataset.py` fails if the CSV and the script
+  disagree, so edit the script and re-run it rather than editing the CSV.
 - [`data/fca_benchmark_20x12.csv`](./data/fca_benchmark_20x12.csv): 20
   objects × 12 generated attributes.
 - [`data/fca_benchmark_40x20.csv`](./data/fca_benchmark_40x20.csv): 40
@@ -556,7 +573,7 @@ Run the test suite from the repository root (no GUI required):
 
 ```bash
 source .venv/bin/activate
-python3 -m pytest        # 623 tests
+python3 -m pytest        # 653 tests
 ruff check backend       # the configured gate; `ruff format` is NOT used here,
                          # the repository has never been formatted with it
 ```

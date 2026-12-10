@@ -70,7 +70,9 @@ def test_matches_bruteforce(algorithm, name):
 
 
 @pytest.mark.parametrize("algorithm", ALGORITHMS, ids=ALGORITHM_IDS)
-@pytest.mark.parametrize("name", ["fca_airlines", "fca_benchmark_20x12"])
+@pytest.mark.parametrize(
+    "name", ["fca_airlines", "fca_benchmark_20x12", "fca_solar_system"]
+)
 def test_matches_bruteforce_on_datasets(algorithm, name):
     df = pd.read_csv(DATA_DIR / f"{name}.csv", index_col=0)
     context = FormalContext.from_pandas(df)

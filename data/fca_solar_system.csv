@@ -1,0 +1,14 @@
+,Radius_over_1000km,Radius_over_3000km,Radius_over_10000km,Radius_over_30000km,Radius_over_60000km,Beyond_1_AU,Beyond_5_AU,Beyond_20_AU,Beyond_40_AU,Has_moons,Over_4_moons,Over_20_moons,Has_rings,Has_atmosphere,Solid_surface,Dwarf_planet,Day_under_24h,Eccentric_orbit
+Mercury,1,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,1
+Venus,1,1,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0
+Earth,1,1,0,0,0,0,0,0,0,1,0,0,0,1,1,0,1,0
+Mars,1,1,0,0,0,1,0,0,0,1,0,0,0,1,1,0,0,0
+Ceres,0,0,0,0,0,1,0,0,0,0,0,0,0,0,1,1,1,0
+Jupiter,1,1,1,1,1,1,1,0,0,1,1,1,1,1,0,0,1,0
+Saturn,1,1,1,1,0,1,1,0,0,1,1,1,1,1,0,0,1,0
+Uranus,1,1,1,0,0,1,1,0,0,1,1,1,1,1,0,0,1,0
+Neptune,1,1,1,0,0,1,1,1,0,1,1,0,1,1,0,0,1,0
+Pluto,1,0,0,0,0,1,1,1,0,1,1,0,0,1,1,1,0,1
+Haumea,0,0,0,0,0,1,1,1,1,1,0,0,1,0,1,1,1,1
+Makemake,0,0,0,0,0,1,1,1,1,1,0,0,0,0,1,1,1,1
+Eris,1,0,0,0,0,1,1,1,1,1,0,0,0,0,1,1,0,1
