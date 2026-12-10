@@ -399,6 +399,15 @@ draws circles and lines at coordinates the backend already computed.
   for `focus.removedEdges`), `graph.ts` (adjacency, reduced labelling),
   `exportImage.ts` (SVG/PNG/JSON export; it reads the page's own CSS rules
   back out of `document.styleSheets` rather than duplicating them).
+  Highlighting a concept keeps `above` and `below` apart rather than using
+  their union, because reduced labelling reads in opposite directions: an
+  attribute belongs to the highlighted intent exactly when its label sits on
+  that concept **or above**, and an object belongs to the extent exactly when
+  its label sits on it **or below**. So attribute labels dim against `above`
+  and object labels against `below`, which makes the lit labels exactly the
+  extent and intent the side panel lists. Dimming both against the union would
+  light an object labelled on an ancestor, which is not in the extent.
+  `highlight.test.ts` pins that equality over every golden trace.
 - `src/components/`: `SourcePanel` (dataset, upload, sub-context, min support,
   live estimate), `Controls`, `Explanation`, `ConceptDetails`, `ContextTable`,
   `Tooltip`, `InfoNote`. `InfoNote` is the circled i in the left panel: it
@@ -582,7 +591,7 @@ The frontend has its own suite:
 
 ```bash
 cd frontend
-npm test                 # 95 tests, Vitest
+npm test                 # 113 tests, Vitest
 npm run build            # tsc --noEmit && eslint src && vite build
 ```
 

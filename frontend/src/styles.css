@@ -745,6 +745,7 @@ details.collapsible > summary:hover::after {
 .lattice .label {
   font-size: 10.5px;
   pointer-events: none;
+  transition: opacity 0.2s ease;
   paint-order: stroke;
   stroke: var(--stage);
   stroke-width: 3.5;
@@ -760,8 +761,19 @@ details.collapsible > summary:hover::after {
   fill: var(--new);
 }
 
+/*
+ * A label outside the highlighted concept's extent or intent. Taken right
+ * down rather than merely softened: at this size a half-faded word still
+ * reads, and the point of pinning a concept is to be able to read its own
+ * labels off the diagram without picking them out of the others.
+ */
+.lattice .label.dimmed {
+  opacity: 0.13;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .lattice .edge,
+  .lattice .label,
   .lattice .node,
   .node-enter {
     transition: none !important;

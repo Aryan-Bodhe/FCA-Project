@@ -99,14 +99,28 @@ export function LatticeCanvas({
     [step],
   );
 
-  // Hovering or pinning a concept highlights everything above and below it:
-  // those are exactly the concepts it is comparable with.
+  /*
+   * Hovering or pinning a concept highlights everything above and below it:
+   * those are exactly the concepts it is comparable with.
+   *
+   * The two halves are kept apart because reduced labelling reads in opposite
+   * directions, and that is what decides which *labels* stay lit. An attribute
+   * is written at the highest concept whose intent holds it, so it belongs to
+   * the pinned concept's intent exactly when its label sits on that concept or
+   * above it. An object is written at the lowest concept whose extent holds
+   * it, so it belongs to the extent exactly when its label sits on it or
+   * below. Lighting every label on the path would therefore promise more than
+   * it means: an object labelled on an ancestor is not in the pinned extent.
+   * Lit labels are exactly the Extent and Intent the side panel lists.
+   */
   const highlight = pinnedNode ?? hoveredNode;
-  const related = useMemo(() => {
-    if (highlight === null || !state.nodes.has(highlight)) return null;
+  const { related, above, below } = useMemo(() => {
+    if (highlight === null || !state.nodes.has(highlight)) {
+      return { related: null, above: null, below: null };
+    }
     const up = ancestors(adjacency, highlight);
     const down = descendants(adjacency, highlight);
-    return new Set([...up, ...down]);
+    return { related: new Set([...up, ...down]), above: up, below: down };
   }, [highlight, adjacency, state]);
 
   // ------------------------------------------------------------ pan & zoom
@@ -201,6 +215,10 @@ export function LatticeCanvas({
   }
 
   const dim = (id: NodeId) => related !== null && !related.has(id);
+
+  /** `lit` is undefined when nothing is highlighted, and every label is full. */
+  const labelClass = (kind: "attributes" | "objects", lit: boolean | undefined) =>
+    lit === false ? `label ${kind} dimmed` : `label ${kind}`;
   const saveAs = exportName(trace.meta.dataset, trace.meta.algorithm, stepIndex);
 
   return (
@@ -303,7 +321,7 @@ export function LatticeCanvas({
                   <>
                     {labels.attributesAt.get(id) && (
                       <text
-                        className="label attributes"
+                        className={labelClass("attributes", above?.has(id))}
                         x={position.x}
                         y={position.y - NODE_RADIUS - 6}
                         textAnchor="middle"
@@ -313,7 +331,7 @@ export function LatticeCanvas({
                     )}
                     {labels.objectsAt.get(id) && (
                       <text
-                        className="label objects"
+                        className={labelClass("objects", below?.has(id))}
                         x={position.x}
                         y={position.y + NODE_RADIUS + 14}
                         textAnchor="middle"
