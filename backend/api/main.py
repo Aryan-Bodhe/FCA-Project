@@ -103,14 +103,26 @@ def mount_frontend(app: FastAPI, dist: Path = FRONTEND_DIST) -> bool:
     if not (dist / "index.html").is_file():
         return False
 
-    app.mount("/assets", StaticFiles(directory=dist / "assets"), name="assets")
+    root = dist.resolve()
+    app.mount("/assets", StaticFiles(directory=root / "assets"), name="assets")
 
     @app.get("/{path:path}", include_in_schema=False)
     def spa(path: str) -> FileResponse:
-        candidate = dist / path
-        if path and candidate.is_file():
+        # An unknown API route must stay an API error. Without this the
+        # catch-all would answer /api/typo with the app's index.html and a 200,
+        # so a misspelled endpoint would look like a success to the caller and
+        # fail later, confusingly, at JSON parsing.
+        if path == "api" or path.startswith("api/"):
+            raise NotFound(f"No such endpoint: /{path}")
+
+        # `path` is the unquoted URL path, so it can still contain `..` even
+        # though both Starlette and well-behaved clients normalise it away.
+        # Resolve and confirm the result is inside dist before serving it.
+        candidate = (root / path).resolve()
+        inside = candidate == root or root in candidate.parents
+        if path and inside and candidate.is_file():
             return FileResponse(candidate)
-        return FileResponse(dist / "index.html")
+        return FileResponse(root / "index.html")
 
     return True
 

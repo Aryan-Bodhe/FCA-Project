@@ -82,11 +82,19 @@ def test_unknown_dataset_is_404(client):
 
 @pytest.mark.parametrize("bad", ["../pyproject", "..%2Fpyproject", "../../etc/passwd"])
 def test_dataset_ids_cannot_escape_the_data_directory(client, bad):
-    """Routing rejects most of these before the handler sees them; the handler
-    refuses the rest. Either way nothing outside `data/` is ever served."""
+    """The guarantee is that no file outside `data/` is ever served.
+
+    The status code deliberately is not asserted. Both the client and Starlette
+    normalise `..` out of a path, so these never arrive at the datasets route at
+    all -- they arrive as `/pyproject` or `/etc/passwd`, which, once the
+    frontend has been built, are ordinary app routes that correctly answer with
+    index.html. `test_load_dataset_refuses_traversal_directly` below pins the
+    handler's own refusal, which is what actually does the work.
+    """
     response = client.get(f"/api/datasets/{bad}")
-    assert response.status_code == 404
-    assert "[project]" not in response.text, "no file contents leaked"
+    assert "[project]" not in response.text, "pyproject.toml leaked"
+    assert "root:x:" not in response.text, "/etc/passwd leaked"
+    assert not response.headers["content-type"].startswith("text/csv")
 
 
 @pytest.mark.parametrize("bad", ["../pyproject", "subdir/file", "..\\windows"])
@@ -336,3 +344,78 @@ def test_frontend_mount_is_skipped_when_not_built(tmp_path):
     from fastapi import FastAPI
 
     assert mount_frontend(FastAPI(), tmp_path) is False
+
+
+# --------------------------------------------------------------- static files
+
+
+def _app_with_frontend(tmp_path):
+    """A second app instance serving a stand-in `dist`, so the SPA fallback is
+    exercised whether or not the real frontend has been built."""
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+
+    from api.main import NotFound, _not_found, mount_frontend
+    from api.routes import datasets as datasets_route
+
+    dist = tmp_path / "dist"
+    (dist / "assets").mkdir(parents=True)
+    (dist / "index.html").write_text("<!doctype html><title>app</title>")
+    (dist / "assets" / "app.js").write_text("console.log(1)")
+    secret = tmp_path / "secret.txt"
+    secret.write_text("TOP SECRET")
+
+    app = FastAPI()
+    app.include_router(datasets_route.router, prefix="/api")
+    app.add_exception_handler(NotFound, _not_found)
+    assert mount_frontend(app, dist) is True
+    return TestClient(app), secret
+
+
+def test_spa_serves_index_for_app_routes(tmp_path):
+    client, _ = _app_with_frontend(tmp_path)
+
+    for route in ["/", "/anything", "/deep/app/route"]:
+        response = client.get(route)
+        assert response.status_code == 200
+        assert "<title>app</title>" in response.text
+
+
+def test_spa_serves_real_files(tmp_path):
+    client, _ = _app_with_frontend(tmp_path)
+
+    response = client.get("/assets/app.js")
+    assert response.status_code == 200
+    assert "console.log(1)" in response.text
+
+
+def test_spa_does_not_swallow_unknown_api_routes(tmp_path):
+    """Without this the catch-all answers a misspelled endpoint with index.html
+    and a 200, so the caller only finds out when the HTML fails to parse."""
+    client, _ = _app_with_frontend(tmp_path)
+
+    response = client.get("/api/no-such-endpoint")
+    assert response.status_code == 404
+    assert response.headers["content-type"].startswith("application/json")
+    assert "<title>" not in response.text
+
+    # A known route still works, and a known route's 404 is still its own.
+    assert client.get("/api/datasets").status_code == 200
+    assert client.get("/api/datasets/nope").status_code == 404
+
+
+@pytest.mark.parametrize(
+    "escape",
+    [
+        "/../secret.txt",
+        "/..%2Fsecret.txt",
+        "/%2e%2e/secret.txt",
+        "/assets/../../secret.txt",
+        "/a/b/../../../secret.txt",
+    ],
+)
+def test_spa_cannot_serve_files_outside_dist(tmp_path, escape):
+    client, secret = _app_with_frontend(tmp_path)
+
+    response = client.get(escape)
+    assert secret.read_text() not in response.text
