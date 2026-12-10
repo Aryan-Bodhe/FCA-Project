@@ -18,7 +18,7 @@ import { SourcePanel } from "./components/SourcePanel";
 import { Tooltip } from "./components/Tooltip";
 import { buildAdjacency } from "./lattice/graph";
 import { LatticeCanvas, type HoverInfo } from "./lattice/LatticeCanvas";
-import { useAppState, useDispatch, type NodeDisplay } from "./state/store";
+import { useAppState, useDispatch, type NodeDisplay, resolveStep } from "./state/store";
 import { createStepper } from "./stepping/stateAt";
 import { toSearchParams } from "./urlState";
 
@@ -63,14 +63,16 @@ export default function App() {
   // transport was disabled and Last silently did nothing. The actions that
   // move the step index now carry the bound instead.
   const stepCount = trace.data?.meta.stepCount ?? 0;
+  // `null` means the end, so a freshly chosen lattice is on screen whole.
+  const stepIndex = resolveStep(state.stepIndex, stepCount);
 
   const stepper = useMemo(
     () => (trace.data ? createStepper(trace.data) : undefined),
     [trace.data],
   );
   const graph = useMemo(
-    () => stepper?.stateAt(state.stepIndex),
-    [stepper, state.stepIndex],
+    () => stepper?.stateAt(stepIndex),
+    [stepper, stepIndex],
   );
   const adjacency = useMemo(() => (graph ? buildAdjacency(graph) : undefined), [graph]);
 
@@ -78,7 +80,7 @@ export default function App() {
 
   useEffect(() => {
     if (!state.playing || !stepCount) return;
-    if (state.stepIndex >= stepCount - 1) {
+    if (stepIndex >= stepCount - 1) {
       dispatch({ type: "setPlaying", playing: false, stepCount });
       return;
     }
@@ -87,7 +89,7 @@ export default function App() {
       state.speedMs,
     );
     return () => clearTimeout(timer);
-  }, [state.playing, state.stepIndex, state.speedMs, stepCount, dispatch]);
+  }, [state.playing, stepIndex, state.speedMs, stepCount, dispatch]);
 
   // ------------------------------------------------------------- keyboard
 
@@ -143,7 +145,7 @@ export default function App() {
     [dispatch],
   );
 
-  const step = trace.data?.steps[state.stepIndex];
+  const step = trace.data?.steps[stepIndex];
   const focusNode = state.pinnedNode ?? state.hoveredNode;
 
   return (
@@ -176,12 +178,14 @@ export default function App() {
           </div>
         ) : !trace.data || !graph || !stepper || !adjacency ? (
           <div className="empty">Building the trace…</div>
+        ) : trace.data.meta.conceptCount === 0 ? (
+          <EmptyLattice trace={trace.data} />
         ) : (
           <>
             <LatticeCanvas
               trace={trace.data}
               state={graph}
-              stepIndex={state.stepIndex}
+              stepIndex={stepIndex}
               nodeDisplay={state.nodeDisplay}
               pinnedNode={state.pinnedNode}
               hoveredNode={state.hoveredNode}
@@ -251,6 +255,38 @@ export default function App() {
           </section>
         )}
       </aside>
+    </div>
+  );
+}
+
+/**
+ * A valid request can still describe a lattice with nothing in it: minimum
+ * support above the number of objects selected rules out every concept,
+ * including the top one. Saying "no concepts" is not enough -- say which
+ * setting did it and which way to move it.
+ */
+function EmptyLattice({ trace }: { trace: Trace }) {
+  const objects = trace.meta.objects.length;
+  const support = trace.meta.minSupport ?? 0;
+  const tooStrict = support > objects;
+
+  return (
+    <div className="empty">
+      <div className="empty-card">
+        <strong>No concepts to draw</strong>
+        {tooStrict ? (
+          <p>
+            Minimum support is {support}, but only {objects}{" "}
+            {objects === 1 ? "object is" : "objects are"} selected, so no concept
+            can hold that many. Lower minimum support, or select more objects.
+          </p>
+        ) : (
+          <p>
+            Nothing in this context survives the current filters. Try lowering
+            minimum support or selecting more attributes.
+          </p>
+        )}
+      </div>
     </div>
   );
 }

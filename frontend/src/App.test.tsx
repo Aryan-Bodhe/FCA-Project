@@ -81,9 +81,14 @@ function stubFetch() {
   });
 }
 
+/**
+ * Most tests here are about stepping, so they start at the beginning. The app
+ * itself starts at the *end* -- see "opening a lattice" below, which is the
+ * test for that.
+ */
 const renderApp = (initial?: Partial<AppState>) =>
   render(
-    <AppProvider initial={initial}>
+    <AppProvider initial={{ stepIndex: 0, ...initial }}>
       <App />
     </AppProvider>,
   );
@@ -115,6 +120,46 @@ describe("loading", () => {
     const { container } = renderApp();
     await screen.findByText(/The lattice starts empty/);
     expect(nodes(container)).toHaveLength(0);
+  });
+});
+
+describe("opening a lattice", () => {
+  it("shows the finished lattice, not an empty canvas", async () => {
+    const { container } = render(
+      <AppProvider>
+        <App />
+      </AppProvider>,
+    );
+
+    await waitFor(() => expect(nodes(container)).toHaveLength(6));
+    expect(screen.getByText(/Done: 6 concepts/)).toBeInTheDocument();
+  });
+
+  it("rewinds and builds from nothing when play is pressed", async () => {
+    const { container } = render(
+      <AppProvider>
+        <App />
+      </AppProvider>,
+    );
+    await waitFor(() => expect(nodes(container)).toHaveLength(6));
+
+    click(/^Play$/);
+    await waitFor(() => expect(nodes(container)).toHaveLength(0));
+    expect(screen.getByText(/The lattice starts empty/)).toBeInTheDocument();
+  });
+
+  it("stays at the end when the selection changes", async () => {
+    const { container } = render(
+      <AppProvider>
+        <App />
+      </AppProvider>,
+    );
+    await waitFor(() => expect(nodes(container)).toHaveLength(6));
+
+    // Changing what is drawn must not blank the canvas and make someone
+    // replay the animation to see the lattice they just asked for.
+    fireEvent.click(screen.getByRole("button", { name: /^Last step$/ }));
+    await waitFor(() => expect(nodes(container)).toHaveLength(6));
   });
 });
 
@@ -336,14 +381,23 @@ describe("the cross-table", () => {
 });
 
 describe("the address bar", () => {
-  it("records the view so a link reopens it", async () => {
+  it("records the step so a link reopens it there", async () => {
+    renderApp({ algorithm: "in_close" });
+    await screen.findByText(/The lattice starts empty/);
+    click(/^Next step$/);
+    click(/^Next step$/);
+
+    await waitFor(() => {
+      expect(window.location.search).toContain("algorithm=in_close");
+      expect(window.location.search).toContain("step=2");
+    });
+  });
+
+  it("writes no step once you are at the end, so a bare link opens there", async () => {
     renderApp({ algorithm: "in_close" });
     await screen.findByText(/The lattice starts empty/);
     click(/^Last step$/);
 
-    await waitFor(() => {
-      expect(window.location.search).toContain("algorithm=in_close");
-      expect(window.location.search).toContain("step=");
-    });
+    await waitFor(() => expect(window.location.search).not.toContain("step="));
   });
 });

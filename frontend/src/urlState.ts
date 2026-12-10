@@ -88,7 +88,10 @@ export function toSearchParams(state: Shared): string {
   if (state.layoutMode !== "additive") params.set("layout", state.layoutMode);
   if (state.nodeDisplay !== "hover") params.set("labels", state.nodeDisplay);
   if (state.minSupport > 0) params.set("minSupport", String(state.minSupport));
-  if (state.stepIndex > 0) params.set("step", String(state.stepIndex));
+  // No `step` means "the end", which is also what a bare link should open.
+  if (state.stepIndex !== null && state.stepIndex > 0) {
+    params.set("step", String(state.stepIndex));
+  }
 
   const attributes = encodeList(state.selectedAttributes);
   if (attributes) params.set("attributes", attributes);

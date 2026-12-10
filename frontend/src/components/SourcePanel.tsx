@@ -19,6 +19,7 @@ import { api } from "../api/client";
 import type { ContextDetail, DatasetSummary, Limits } from "../api/types";
 import { useQuery } from "../api/useQuery";
 import { useAppState, useDispatch } from "../state/store";
+import { InfoNote } from "./InfoNote";
 
 interface Props {
   datasets: DatasetSummary[];
@@ -105,14 +106,13 @@ export function SourcePanel({ datasets, detail, limits }: Props) {
           <button onClick={() => fileInput.current?.click()} disabled={uploading}>
             {uploading ? "Checking…" : "Upload a CSV…"}
           </button>
+          <InfoNote label="What the file should look like">
+            First column: object names. Every other column: an attribute, with
+            cells 0 or 1. Up to {limits?.maxObjects ?? 200} objects ×{" "}
+            {limits?.maxAttributes ?? 50} attributes. Uploads stay in memory and
+            are lost when the server restarts.
+          </InfoNote>
         </div>
-
-        <p className="hint">
-          First column: object names. Every other column: an attribute, with cells
-          0 or 1. Up to {limits?.maxObjects ?? 200} objects ×{" "}
-          {limits?.maxAttributes ?? 50} attributes. Uploads stay in memory and are
-          lost when the server restarts.
-        </p>
 
         {uploadError && (
           <div className="notice error" role="alert">
@@ -140,9 +140,16 @@ export function SourcePanel({ datasets, detail, limits }: Props) {
         />
 
         <div className="field" style={{ marginTop: 10 }}>
-          <label htmlFor={supportId}>
-            Minimum support: {state.minSupport === 0 ? "off" : `${state.minSupport} objects`}
-          </label>
+          <span className="label-row">
+            <label htmlFor={supportId}>
+              Minimum support: {state.minSupport === 0 ? "off" : `${state.minSupport} objects`}
+            </label>
+            <InfoNote label="What minimum support does">
+              Keeps only concepts with at least this many objects — the iceberg
+              lattice. Because extents only grow upwards, what is left is the top
+              slice of the real lattice, not an arbitrary piece of it.
+            </InfoNote>
+          </span>
           <input
             id={supportId}
             type="range"
@@ -153,11 +160,6 @@ export function SourcePanel({ datasets, detail, limits }: Props) {
               dispatch({ type: "setMinSupport", value: Number(event.target.value) })
             }
           />
-          <p className="hint">
-            Keeps only concepts with at least this many objects — the iceberg
-            lattice. Because extents only grow upwards, what is left is the top
-            slice of the real lattice, not an arbitrary piece of it.
-          </p>
         </div>
       </section>
 
@@ -257,20 +259,23 @@ function Checklist({
 }) {
   const chosen = new Set(selected ?? all);
 
+  // Collapsed by default: two full lists make the panel longer than the
+  // window on any real context. The count in the summary says what is
+  // selected without opening it.
   return (
-    <section className="panel">
-      <div className="panel-title">
+    <details className="panel collapsible">
+      <summary className="panel-title">
         <span>
           {title} ({chosen.size}/{all.length})
         </span>
-        <span className="row">
-          <button className="ghost" onClick={onAll} title={`Use every ${title.toLowerCase()}`}>
-            all
-          </button>
-          <button className="ghost" onClick={onNone} title="Keep only the first">
-            none
-          </button>
-        </span>
+      </summary>
+      <div className="row list-actions">
+        <button className="ghost" onClick={onAll} title={`Use every ${title.toLowerCase()}`}>
+          all
+        </button>
+        <button className="ghost" onClick={onNone} title="Keep only the first">
+          none
+        </button>
       </div>
       <div className="checklist">
         {all.map((label) => (
@@ -280,6 +285,6 @@ function Checklist({
           </label>
         ))}
       </div>
-    </section>
+    </details>
   );
 }

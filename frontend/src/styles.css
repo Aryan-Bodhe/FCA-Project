@@ -24,6 +24,8 @@
   color-scheme: light dark;
 
   --stage: #e8ebf0;
+  /* The middle of the stage, where the diagram sits, is lit. */
+  --stage-lit: #f4f6f9;
   --shell: #eceef2;
   --panel: #ffffff;
   --panel-read: #fbfbfc;
@@ -77,6 +79,7 @@
     /* Cool and deep for the stage; a half-step warmer for the apparatus, so
        the two read as different materials rather than different greys. */
     --stage: #090c12;
+    --stage-lit: #141923;
     --shell: #101319;
     --panel: #1a1d23;
     --panel-read: #171a20;
@@ -256,7 +259,13 @@ input[type="range"] {
 .canvas {
   position: relative;
   overflow: hidden;
-  background: var(--stage);
+  background:
+    radial-gradient(
+      120% 85% at 50% 42%,
+      var(--stage-lit) 0%,
+      var(--stage) 72%
+    ),
+    var(--stage);
   box-shadow: var(--stage-inset);
 }
 
@@ -270,26 +279,30 @@ header.bar {
   flex-wrap: wrap;
 }
 
+/*
+ * Title over strapline rather than side by side. On one line the two competed
+ * for the same baseline and the strapline read as part of the name; stacked,
+ * the name is unmistakably the name and the strapline explains it.
+ */
 .brand {
   display: flex;
-  align-items: baseline;
-  gap: 9px;
+  flex-direction: column;
+  gap: 1px;
   margin-right: auto;
-}
-
-.brand {
-  padding-bottom: 2px;
+  padding: 1px 0;
 }
 
 .brand h1 {
-  font-size: 16px;
-  font-weight: 640;
+  font-size: 15px;
+  font-weight: 600;
   margin: 0;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.015em;
+  line-height: 1.2;
 }
 
 .brand span {
-  font-size: 12.5px;
+  font-size: 11.5px;
+  line-height: 1.2;
   color: var(--text-faint);
 }
 
@@ -432,6 +445,108 @@ button.icon {
   font-size: 12px;
   color: var(--text-muted);
   margin: 5px 0 0;
+}
+
+/* A circled i that opens a short note. The marker is hidden because the
+   summary itself is the button. */
+details.info {
+  display: inline-block;
+  vertical-align: middle;
+}
+
+details.info > summary {
+  list-style: none;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 1px solid var(--border-strong);
+  color: var(--text-faint);
+  font-size: 10.5px;
+  font-weight: 700;
+  font-style: italic;
+  cursor: help;
+  user-select: none;
+}
+
+details.info > summary::-webkit-details-marker {
+  display: none;
+}
+
+details.info > summary::after {
+  content: "i";
+}
+
+details.info > summary:hover,
+details.info[open] > summary {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+details.info > .hint {
+  margin-top: 7px;
+  padding: 9px 10px;
+  background: var(--stage);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.label-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+/* A section that opens. The chevron is the only affordance it needs. */
+details.collapsible > summary {
+  list-style: none;
+  cursor: pointer;
+  user-select: none;
+  padding: 2px 0;
+  border-radius: var(--radius-sm);
+}
+
+details.collapsible > summary::-webkit-details-marker {
+  display: none;
+}
+
+details.collapsible > summary::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  margin-left: auto;
+  margin-right: 4px;
+  border-right: 1.5px solid var(--text-faint);
+  border-bottom: 1.5px solid var(--text-faint);
+  transform: rotate(45deg) translate(-2px, -2px);
+  transition: transform 0.15s ease;
+}
+
+details.collapsible[open] > summary::after {
+  transform: rotate(-135deg) translate(-2px, -2px);
+}
+
+details.collapsible > summary:hover {
+  color: var(--text);
+}
+
+details.collapsible > summary:hover::after {
+  border-color: var(--text);
+}
+
+.list-actions {
+  justify-content: flex-end;
+  margin-bottom: 6px;
+  gap: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  details.collapsible > summary::after {
+    transition: none;
+  }
 }
 
 /* Waiting for input, not missing content: an outline where the thing will be. */
@@ -702,6 +817,31 @@ button.icon {
   text-align: center;
 }
 
+.empty-card {
+  max-width: 360px;
+  padding: 18px 20px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--new);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  text-align: left;
+  color: var(--text-muted);
+}
+
+.empty-card strong {
+  display: block;
+  margin-bottom: 5px;
+  color: var(--text);
+  font-size: 13.5px;
+}
+
+.empty-card p {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+
 /* ----------------------------------------------------------------- tooltip */
 
 .tooltip {
@@ -726,25 +866,74 @@ button.icon {
 
 /* ---------------------------------------------------------------- controls */
 
+/*
+ * Scrub bar across the top, then three columns with the transport in the
+ * middle. The outer columns are equal fractions, so play lands in the centre
+ * of the window no matter how wide the speed slider or the readout get.
+ */
 .controls {
   display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 14px;
-  flex-wrap: wrap;
+  flex-direction: column;
+  gap: 7px;
+  padding: 9px 14px 11px;
 }
 
-/* The transport buttons are one instrument, not five loose keys. */
-.controls .row:first-child {
+.controls .scrub {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+/*
+ * Row two. The speed control and the readout each take an equal share of
+ * whatever is left, so the transport -- and with it the play button -- sits
+ * in the middle of the window however wide those two grow.
+ */
+.controls .bar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+}
+
+.controls .speed {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.controls .speed input[type="range"] {
+  width: 76px;
+}
+
+.controls .readout {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+/* The transport keys are one instrument, not five loose buttons. */
+.controls .transport {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
   gap: 2px;
   background: var(--stage);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
-  padding: 2px;
-  box-shadow: inset 0 1px 2px rgb(0 0 0 / 7%);
+  padding: 3px;
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / 10%);
 }
 
-.controls .row:first-child button {
+.controls .transport button {
   border: 0;
   background: transparent;
   box-shadow: none;
@@ -752,24 +941,25 @@ button.icon {
   color: var(--text-muted);
 }
 
-.controls .row:first-child button:hover:not(:disabled) {
+.controls .transport button:hover:not(:disabled) {
   background: var(--bg-hover);
   color: var(--text);
 }
 
-.controls .row:first-child button.primary {
+.controls .transport button.play {
   background: var(--accent);
   color: var(--accent-text);
   box-shadow: var(--shadow-sm);
+  min-width: 42px;
 }
 
-.slider-wrap {
-  flex: 1;
-  min-width: 170px;
-  position: relative;
-  display: flex;
-  align-items: center;
+.controls .transport button.play:hover:not(:disabled) {
+  background: var(--accent);
+  filter: brightness(1.08);
+  color: var(--accent-text);
 }
+
+
 
 input[type="range"] {
   width: 100%;
@@ -835,6 +1025,12 @@ input[type="range"] {
 .explanation.reject {
   border-left-color: var(--rejected);
 }
+.explanation.init {
+  border-left-color: var(--accent);
+}
+.explanation.done {
+  border-left-color: var(--accepted);
+}
 
 .explanation p {
   margin: 0;
@@ -877,9 +1073,14 @@ input[type="range"] {
 .kind-tag.reject {
   color: var(--rejected);
 }
-.kind-tag.init,
+/* Grey read as "nothing happening" at exactly the two moments that matter
+   most: the start, and a finished lattice. */
+.kind-tag.init {
+  color: var(--accent);
+}
+
 .kind-tag.done {
-  color: var(--text-muted);
+  color: var(--accepted);
 }
 
 dl.facts {

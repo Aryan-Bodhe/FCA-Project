@@ -377,7 +377,12 @@ draws circles and lines at coordinates the backend already computed.
   `python3 backend/scripts/export_openapi.py` then `npm run gen:types`.
 - `src/api/client.ts`, `useQuery.ts`: the typed client and a ~50-line cache
   with a stale-response guard. `clearQueryCache()` exists for tests.
-- `src/state/store.tsx`: one `useReducer` behind context. **The store holds no
+- `src/state/store.tsx`: one `useReducer` behind context. `stepIndex` is
+  `number | null`, where **`null` means "the end"**: changing any setting parks
+  the view there, so the lattice someone just asked for is on screen whole the
+  moment its trace arrives, with no frame at step 0 and nothing to resolve in
+  an effect. Pressing play rewinds to 0 and builds it. `resolveStep()` turns it
+  into a number against the trace being rendered. **The store holds no
   copy of the trace's length.** Actions that move the step index
   (`goTo`, `step`, `last`, `nextConcept`, `setPlaying`) carry `stepCount`,
   which the component reads from the trace it is rendering. An earlier version

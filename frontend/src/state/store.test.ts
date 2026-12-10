@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { initialState, reducer, type AppState } from "./store";
+import { initialState, reducer, resolveStep, type AppState } from "./store";
 
 const ATTRS = ["a", "b", "c"];
 const withState = (patch: Partial<AppState>): AppState => ({ ...initialState, ...patch });
@@ -21,10 +21,12 @@ describe("navigation", () => {
   it("first and last stop playback", () => {
     const playing = withState({ ...loaded, playing: true });
     expect(reducer(playing, { type: "first" })).toMatchObject({ stepIndex: 0, playing: false });
-    expect(reducer(playing, { type: "last", stepCount })).toMatchObject({
-      stepIndex: 7,
-      playing: false,
-    });
+    // "Last" stores null, not 7: the end should stay the end if the trace
+    // underneath changes length.
+    const last = reducer(playing, { type: "last", stepCount });
+    expect(last.playing).toBe(false);
+    expect(last.stepIndex).toBeNull();
+    expect(resolveStep(last.stepIndex, stepCount)).toBe(7);
   });
 
   it("replaying from the end rewinds first", () => {
@@ -32,12 +34,21 @@ describe("navigation", () => {
     expect(reducer(atEnd, { type: "setPlaying", playing: true, stepCount }).stepIndex).toBe(0);
   });
 
+  it("treats a null step index as the end of the trace", () => {
+    // A fresh selection parks at the end: the lattice someone just asked for
+    // is on screen whole, and play rewinds.
+    const fresh = withState({ stepIndex: null });
+    expect(resolveStep(fresh.stepIndex, 8)).toBe(7);
+    expect(reducer(fresh, { type: "step", delta: -1, stepCount: 8 }).stepIndex).toBe(6);
+    expect(reducer(fresh, { type: "setPlaying", playing: true, stepCount: 8 }).stepIndex).toBe(0);
+  });
+
   it("navigates correctly the instant a trace arrives", () => {
     // The regression this guards: stepCount used to be copied into the store
     // by an effect, so between a trace appearing and that effect running the
     // bound was 0 -- Last went to step 0 and every button was disabled.
     const fresh = withState({ stepIndex: 0 });
-    expect(reducer(fresh, { type: "last", stepCount: 8 }).stepIndex).toBe(7);
+    expect(resolveStep(reducer(fresh, { type: "last", stepCount: 8 }).stepIndex, 8)).toBe(7);
     expect(reducer(fresh, { type: "step", delta: 1, stepCount: 8 }).stepIndex).toBe(1);
   });
 
@@ -45,9 +56,12 @@ describe("navigation", () => {
     const indices = [1, 5, 9];
     const at = (stepIndex: number) => withState({ stepIndex });
     expect(reducer(at(3), { type: "nextConcept", indices, stepCount: 12 }).stepIndex).toBe(5);
-    expect(reducer(at(9), { type: "nextConcept", indices, stepCount: 12 }).stepIndex).toBe(11);
-    expect(reducer(at(6), { type: "previousConcept", indices }).stepIndex).toBe(5);
-    expect(reducer(at(1), { type: "previousConcept", indices }).stepIndex).toBe(0);
+    // Past the last concept there is nowhere to go but the end.
+    expect(
+      resolveStep(reducer(at(9), { type: "nextConcept", indices, stepCount: 12 }).stepIndex, 12),
+    ).toBe(11);
+    expect(reducer(at(6), { type: "previousConcept", indices, stepCount: 12 }).stepIndex).toBe(5);
+    expect(reducer(at(1), { type: "previousConcept", indices, stepCount: 12 }).stepIndex).toBe(0);
   });
 });
 
@@ -73,10 +87,12 @@ describe("selection", () => {
     expect(state.selectedAttributes).toEqual(["a", "c"]);
   });
 
-  it("changing the selection rewinds, because the lattice is different", () => {
+  it("changing the selection jumps to the end of the new lattice", () => {
     const viewing = withState({ stepIndex: 5, pinnedNode: 2, playing: true });
     const next = reducer(viewing, { type: "toggleAttribute", label: "b", all: ATTRS });
-    expect(next).toMatchObject({ stepIndex: 0, pinnedNode: null, playing: false });
+    // Parked at the end, not rewound to nothing: a different lattice is still
+    // a lattice someone wants to see.
+    expect(next).toMatchObject({ stepIndex: null, pinnedNode: null, playing: false });
   });
 
   it("never goes below zero support", () => {
@@ -99,17 +115,17 @@ describe("switching what is drawn", () => {
       selectedAttributes: null,
       selectedObjects: null,
       minSupport: 0,
-      stepIndex: 0,
+      stepIndex: null,
       pinnedNode: null,
     });
   });
 
-  it("changing algorithm keeps the selection but rewinds", () => {
+  it("changing algorithm keeps the selection and shows the new lattice whole", () => {
     const busy = withState({ selectedAttributes: ["a"], stepIndex: 6 });
     const next = reducer(busy, { type: "setAlgorithm", algorithm: "in_close" });
 
     expect(next.selectedAttributes).toEqual(["a"]);
-    expect(next.stepIndex).toBe(0);
+    expect(next.stepIndex).toBeNull();
   });
 
   it("changing layout mode does not rewind", () => {

@@ -31,7 +31,15 @@ export interface AppState {
   selectedAttributes: string[] | null;
   minSupport: number;
 
-  stepIndex: number;
+  /**
+   * Where we are in the construction, or `null` for "the end".
+   *
+   * `null` rather than a number, because the end of a trace we have not
+   * fetched yet has no number. Changing a setting parks us at the end, and
+   * the finished lattice is on screen the moment the new trace arrives --
+   * there is no frame showing step 0, and nothing to resolve in an effect.
+   */
+  stepIndex: number | null;
   playing: boolean;
   speedMs: number;
 
@@ -49,7 +57,7 @@ export const initialState: AppState = {
   selectedObjects: null,
   selectedAttributes: null,
   minSupport: 0,
-  stepIndex: 0,
+  stepIndex: null,
   playing: false,
   speedMs: 700,
   nodeDisplay: "hover",
@@ -78,7 +86,7 @@ export type Action =
   | { type: "first" }
   | { type: "last"; stepCount: number }
   | { type: "nextConcept"; indices: number[]; stepCount: number }
-  | { type: "previousConcept"; indices: number[] }
+  | { type: "previousConcept"; indices: number[]; stepCount: number }
   | { type: "setPlaying"; playing: boolean; stepCount: number }
   | { type: "setSpeed"; speedMs: number }
   | { type: "setNodeDisplay"; display: NodeDisplay }
@@ -87,13 +95,23 @@ export type Action =
   | { type: "toggleContextTable" }
   | { type: "restore"; state: Partial<AppState> };
 
-/** Changing what is being drawn invalidates where we are in the drawing. */
+/**
+ * Changing what is being drawn invalidates where we are in the drawing, so we
+ * go to the end of the new one: the lattice someone just asked for, whole.
+ * Pressing play rewinds and builds it from nothing.
+ */
 const resetView = {
-  stepIndex: 0,
+  stepIndex: null,
   playing: false,
   pinnedNode: null,
   hoveredNode: null,
 } satisfies Partial<AppState>;
+
+/** The step actually on screen. `null` means the last one. */
+export function resolveStep(stepIndex: number | null, stepCount: number): number {
+  const last = Math.max(stepCount - 1, 0);
+  return stepIndex === null ? last : Math.min(stepIndex, last);
+}
 
 function toggle(current: string[] | null, label: string, all: string[]): string[] {
   const chosen = new Set(current ?? all);
@@ -156,33 +174,42 @@ export function reducer(state: AppState, action: Action): AppState {
     case "goTo":
       return { ...state, stepIndex: clamp(action.index, action.stepCount - 1) };
 
-    case "step":
-      return { ...state, stepIndex: clamp(state.stepIndex + action.delta, action.stepCount - 1) };
+    case "step": {
+      const from = resolveStep(state.stepIndex, action.stepCount);
+      return { ...state, stepIndex: clamp(from + action.delta, action.stepCount - 1) };
+    }
 
     case "first":
       return { ...state, stepIndex: 0, playing: false };
 
+    // null, not the number: "the end" should survive the trace changing.
     case "last":
-      return { ...state, stepIndex: Math.max(action.stepCount - 1, 0), playing: false };
+      return { ...state, stepIndex: null, playing: false };
 
     case "nextConcept": {
-      const next = action.indices.find((index) => index > state.stepIndex);
-      return { ...state, stepIndex: next ?? Math.max(action.stepCount - 1, 0) };
+      const from = resolveStep(state.stepIndex, action.stepCount);
+      const next = action.indices.find((index) => index > from);
+      return { ...state, stepIndex: next ?? null };
     }
 
     case "previousConcept": {
-      const previous = [...action.indices].reverse().find((index) => index < state.stepIndex);
+      const from = resolveStep(state.stepIndex, action.stepCount);
+      const previous = [...action.indices].reverse().find((index) => index < from);
       return { ...state, stepIndex: previous ?? 0 };
     }
 
-    case "setPlaying":
-      // Starting play from the end would do nothing; rewind instead.
+    case "setPlaying": {
+      // Starting play from the end would do nothing; rewind instead. Since a
+      // fresh selection parks at the end, this is the usual case: press play
+      // and the lattice builds itself from nothing.
+      const from = resolveStep(state.stepIndex, action.stepCount);
+      const atEnd = from >= action.stepCount - 1;
       return {
         ...state,
         playing: action.playing,
-        stepIndex:
-          action.playing && state.stepIndex >= action.stepCount - 1 ? 0 : state.stepIndex,
+        stepIndex: action.playing && atEnd ? 0 : state.stepIndex,
       };
+    }
 
     case "setSpeed":
       return { ...state, speedMs: action.speedMs };
