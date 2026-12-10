@@ -296,7 +296,40 @@ the research scripts, rather than comparing lists.
   both as regression fixtures and as the frontend's offline data.
   Note: NextClosure traces never contain `remove_edge` (lectic order visits
   superconcepts first); Close-by-One and In-Close traces do.
-- Not yet implemented (see `PLAN.md`): the FastAPI app (C1) and the frontend.
+- Not yet implemented (see `PLAN.md`): the frontend.
+
+### API (`backend/api/`, run with uvicorn)
+
+- [`backend/api/main.py`](./backend/api/main.py): the FastAPI app
+  (`api.main:app`). Mounts the routers under `/api`, turns the domain
+  exceptions into status codes in one place (`ContextError` -> 422,
+  `NotFound` -> 404, `UnknownAlgorithm` -> 404), allows localhost CORS, and
+  serves the built frontend from `FCA_FRONTEND_DIST` (default
+  `frontend/dist`) when it exists. `GET /api/health` and `GET /api/limits`
+  live here; `/api/limits` publishes the caps so the UI never hardcodes them.
+- [`backend/api/schemas.py`](./backend/api/schemas.py): request/response bodies
+  (camelCase, like the trace). `ContextRef` selects a `dataset` or an `upload`;
+  `Selection` adds the sub-context (`objects`/`attributes`, `None` = keep all)
+  and `minSupport`.
+- [`backend/api/services/contexts.py`](./backend/api/services/contexts.py):
+  `resolve()` is the single path every route takes to get a context -- load,
+  validate, restrict. Datasets are cached by file mtime; uploads are kept **in
+  memory only**, keyed by content hash, capped at `UPLOAD_CACHE_SIZE`, and a
+  missing one returns 404 telling the user to upload again. `load_dataset()`
+  refuses ids containing a separator or `..`.
+- [`backend/api/routes/`](./backend/api/routes/): `datasets.py`
+  (`/datasets`, `/datasets/{id}`, `POST /contexts`, `/contexts/{id}`),
+  `algorithms.py` (`/algorithms`), `trace.py` (`POST /estimate`,
+  `POST /trace`, both LRU-cached on a normalised request key).
+- [`backend/scripts/export_openapi.py`](./backend/scripts/export_openapi.py):
+  writes the committed `docs/openapi.json`, which the frontend generates its
+  TypeScript types from. `test_api.py` fails if it is stale.
+
+Run it from the repository root:
+
+```bash
+uvicorn api.main:app --app-dir backend --reload --port 8000
+```
 
 ### Entrypoints and experiments
 
@@ -372,8 +405,13 @@ historical value, but do not use them as the source of truth for the active
   (cross-algorithm agreement, pinned concept counts, first-concept-is-top,
   closed-pair validity), `test_smoke.py`, `test_lattice_builder.py` (builder vs
   an independent transitive-reduction reference, for every algorithm's order and
-  random permutations), `test_schema.py` (schema + `tiny_trace.json`). The
-  100x50 dataset is deliberately not used in tests.
+  random permutations), `test_schema.py` (schema + `tiny_trace.json`),
+  `test_events.py` (events-vs-run equality, candidate bookkeeping),
+  `test_context_tools.py` (validation, sub-contexts, iceberg, estimates),
+  `test_layout.py` (positions, separation, crossings),
+  `test_generator.py` (traces, truncation, golden files),
+  `test_api.py` (every route, via `fastapi.testclient`). The 100x50 dataset is
+  used only where a cap must be shown to work.
 - [`backend/testing/test_algo_correctness.py`](./backend/testing/test_algo_correctness.py):
   older benchmark/correctness script intended to compare algorithms. It calls
   obsolete APIs (`algo.prepare`, constructorless algorithms, and `len` on

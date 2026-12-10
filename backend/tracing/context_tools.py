@@ -115,12 +115,23 @@ def validate_frame(frame: pd.DataFrame) -> pd.DataFrame:
 
 def parse_csv(text: str) -> pd.DataFrame:
     """Parse uploaded CSV text into a validated 0/1 frame."""
+    import csv
     from io import StringIO
 
     if len(text.encode("utf-8")) > MAX_UPLOAD_BYTES:
         raise ContextError(f"File is larger than {MAX_UPLOAD_BYTES // 1000} kB.")
     if not text.strip():
         raise ContextError("The file is empty.")
+
+    # pandas silently renames duplicate columns ("a", "a.1"), which would quietly
+    # turn one repeated attribute into two different ones. Check the real header.
+    header = next(csv.reader(StringIO(text)), [])
+    names = [name.strip() for name in header[1:]]
+    duplicates = sorted({name for name in names if names.count(name) > 1})
+    if duplicates:
+        raise ContextError(
+            f"Duplicate attribute names: {', '.join(duplicates[:5])}. Names must be unique."
+        )
 
     try:
         frame = pd.read_csv(StringIO(text), index_col=0)

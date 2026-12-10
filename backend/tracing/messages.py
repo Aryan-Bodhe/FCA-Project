@@ -77,11 +77,16 @@ def concept_found(
     return text
 
 
-def candidate(reason: str, *, attribute: str, depth: int, accepted: bool) -> str:
+#: Lead-in verb per outcome, so the sentence reads as what actually happened.
+VERBS = {"accepted": "Trying", "rejected": "Testing", "absorbed": "Absorbing"}
+
+
+def candidate(reason: str, *, attribute: str, depth: int, outcome: str) -> str:
     """Prefix an algorithm's own explanation with where it is."""
-    where = f"Depth {depth}: " if depth else ""
-    verdict = "trying" if accepted else "testing"
-    return f"{where}{verdict} {attribute}. {reason}"
+    where = f"Depth {depth}, " if depth else ""
+    verb = VERBS.get(outcome, "Testing")
+    verb = verb.lower() if where else verb
+    return f"{where}{verb} {attribute}. {reason}"
 
 
 def done(*, concepts: int, edges: int, truncated: bool, limit_name: str = "") -> str:

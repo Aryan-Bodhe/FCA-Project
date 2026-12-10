@@ -173,12 +173,14 @@ def _candidate_step(
 
     return Step(
         index=index,
-        kind="candidate" if event.accepted else "reject",
+        # Only a real rejection is a "reject" step; an absorbed attribute is
+        # progress, it just does not create a concept.
+        kind="reject" if event.outcome == "rejected" else "candidate",
         message=messages.candidate(
             event.reason,
             attribute=attributes[event.attribute],
             depth=event.depth,
-            accepted=event.accepted,
+            outcome=event.outcome,
         ),
         focus=Focus(nodes=[existing] if existing is not None else []),
         algo=AlgoInfo(
@@ -189,6 +191,7 @@ def _candidate_step(
                 list(event.candidate_extent) if event.candidate_extent is not None else None
             ),
             closure=list(event.closure) if event.closure is not None else None,
+            outcome=event.outcome,
             accepted=event.accepted,
             reason=event.reason,
         ),

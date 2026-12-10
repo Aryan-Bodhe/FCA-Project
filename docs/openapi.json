@@ -1,0 +1,1212 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "FCA Lattice Visualiser",
+    "summary": "Step-by-step construction of concept lattices.",
+    "description": "Pick a formal context and a concept-enumeration algorithm and get back the whole construction as a list of steps: each one carries the graph operations that change the diagram and a sentence explaining what the algorithm just decided.",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/api/health": {
+      "get": {
+        "tags": [
+          "meta"
+        ],
+        "summary": "Health",
+        "operationId": "health_api_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "type": "object",
+                  "title": "Response Health Api Health Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/limits": {
+      "get": {
+        "tags": [
+          "meta"
+        ],
+        "summary": "Limits",
+        "description": "The bounds the UI should enforce, so they live in one place.",
+        "operationId": "limits_api_limits_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Limits"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/datasets": {
+      "get": {
+        "tags": [
+          "contexts"
+        ],
+        "summary": "List Datasets",
+        "description": "Every CSV in the data directory, with the size of its context.",
+        "operationId": "list_datasets_api_datasets_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DatasetSummary"
+                  },
+                  "type": "array",
+                  "title": "Response List Datasets Api Datasets Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/datasets/{dataset_id}": {
+      "get": {
+        "tags": [
+          "contexts"
+        ],
+        "summary": "Get Dataset",
+        "description": "Labels plus the full 0/1 incidence table, for the cross-table view.",
+        "operationId": "get_dataset_api_datasets__dataset_id__get",
+        "parameters": [
+          {
+            "name": "dataset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Dataset Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContextDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/contexts": {
+      "post": {
+        "tags": [
+          "contexts"
+        ],
+        "summary": "Upload Context",
+        "description": "Validate an uploaded cross-table and keep it in memory.\n\nExpected format, the same one every file in `data/` uses: the first column\nholds the object names, every other column is an attribute whose cells are\n0 or 1.",
+        "operationId": "upload_context_api_contexts_post",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Name"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "text/plain": {
+              "schema": {
+                "type": "string",
+                "description": "Raw CSV text",
+                "default": "",
+                "title": "Csv"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContextDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/contexts/{upload_id}": {
+      "get": {
+        "tags": [
+          "contexts"
+        ],
+        "summary": "Get Upload",
+        "operationId": "get_upload_api_contexts__upload_id__get",
+        "parameters": [
+          {
+            "name": "upload_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Upload Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContextDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/algorithms": {
+      "get": {
+        "tags": [
+          "algorithms"
+        ],
+        "summary": "List Algorithms",
+        "operationId": "list_algorithms_api_algorithms_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AlgorithmSummary"
+                  },
+                  "type": "array",
+                  "title": "Response List Algorithms Api Algorithms Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/estimate": {
+      "post": {
+        "tags": [
+          "trace"
+        ],
+        "summary": "Estimate",
+        "description": "How many concepts this selection has, stopping once the cap is passed.\n\nThe UI calls this while the user is still choosing attributes, so it can warn\nthat a lattice will be truncated *before* generating it.",
+        "operationId": "estimate_api_estimate_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EstimateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EstimateResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/trace": {
+      "post": {
+        "tags": [
+          "trace"
+        ],
+        "summary": "Trace",
+        "description": "The whole step-by-step construction, in one response.\n\nReturning every step up front keeps Back/Next purely client-side: no server\nsession, no round trip per click, and the same trace can be cached and\nshared. Hitting a cap is not an error -- the trace comes back with\n`meta.truncated` set.",
+        "operationId": "trace_api_trace_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TraceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Trace"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AddEdge": {
+        "properties": {
+          "op": {
+            "type": "string",
+            "const": "add_edge",
+            "title": "Op",
+            "default": "add_edge"
+          },
+          "source": {
+            "type": "integer",
+            "title": "Source"
+          },
+          "target": {
+            "type": "integer",
+            "title": "Target"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "source",
+          "target"
+        ],
+        "title": "AddEdge",
+        "description": "Hasse edge; `source` is the PARENT (superconcept, larger extent)."
+      },
+      "AddNode": {
+        "properties": {
+          "op": {
+            "type": "string",
+            "const": "add_node",
+            "title": "Op",
+            "default": "add_node"
+          },
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "extent": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Extent"
+          },
+          "intent": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Intent"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "extent",
+          "intent"
+        ],
+        "title": "AddNode",
+        "description": "New concept. `extent`/`intent` are FULL index arrays, sorted ascending."
+      },
+      "AlgoInfo": {
+        "properties": {
+          "depth": {
+            "type": "integer",
+            "title": "Depth",
+            "default": 0
+          },
+          "attribute": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attribute"
+          },
+          "candidateIntent": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Candidateintent"
+          },
+          "candidateExtent": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Candidateextent"
+          },
+          "closure": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closure"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "accepted",
+              "rejected",
+              "absorbed"
+            ],
+            "title": "Outcome",
+            "default": "accepted"
+          },
+          "accepted": {
+            "type": "boolean",
+            "title": "Accepted"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "accepted"
+        ],
+        "title": "AlgoInfo",
+        "description": "Algorithm-internal detail; only present in `detailed` granularity."
+      },
+      "AlgorithmSummary": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "enum": [
+              "next_closure",
+              "close_by_one",
+              "in_close"
+            ],
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "supportsDetailed": {
+            "type": "boolean",
+            "title": "Supportsdetailed"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "description",
+          "supportsDetailed"
+        ],
+        "title": "AlgorithmSummary"
+      },
+      "ContextDetail": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "dataset",
+              "upload"
+            ],
+            "title": "Kind"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "objects": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Objects"
+          },
+          "attributes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Attributes"
+          },
+          "matrix": {
+            "items": {
+              "items": {
+                "type": "integer"
+              },
+              "type": "array"
+            },
+            "type": "array",
+            "title": "Matrix"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "name",
+          "objects",
+          "attributes",
+          "matrix"
+        ],
+        "title": "ContextDetail",
+        "description": "A context with its full incidence table, for the cross-table panel."
+      },
+      "ContextRef": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "dataset",
+              "upload"
+            ],
+            "title": "Kind",
+            "default": "dataset"
+          },
+          "id": {
+            "type": "string",
+            "title": "Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "title": "ContextRef",
+        "description": "Which context to work on: a file in `data/` or an uploaded one."
+      },
+      "DatasetSummary": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "fileName": {
+            "type": "string",
+            "title": "Filename"
+          },
+          "objectCount": {
+            "type": "integer",
+            "title": "Objectcount"
+          },
+          "attributeCount": {
+            "type": "integer",
+            "title": "Attributecount"
+          },
+          "density": {
+            "type": "number",
+            "title": "Density"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "fileName",
+          "objectCount",
+          "attributeCount",
+          "density"
+        ],
+        "title": "DatasetSummary"
+      },
+      "EstimateRequest": {
+        "properties": {
+          "context": {
+            "$ref": "#/components/schemas/ContextRef"
+          },
+          "objects": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Objects"
+          },
+          "attributes": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attributes"
+          },
+          "minSupport": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Minsupport",
+            "default": 0
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "context"
+        ],
+        "title": "EstimateRequest"
+      },
+      "EstimateResponse": {
+        "properties": {
+          "conceptCount": {
+            "type": "integer",
+            "title": "Conceptcount"
+          },
+          "hitCap": {
+            "type": "boolean",
+            "title": "Hitcap"
+          },
+          "exact": {
+            "type": "boolean",
+            "title": "Exact"
+          },
+          "cap": {
+            "type": "integer",
+            "title": "Cap"
+          },
+          "objectCount": {
+            "type": "integer",
+            "title": "Objectcount"
+          },
+          "attributeCount": {
+            "type": "integer",
+            "title": "Attributecount"
+          },
+          "withinDefaultLimit": {
+            "type": "boolean",
+            "title": "Withindefaultlimit"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "conceptCount",
+          "hitCap",
+          "exact",
+          "cap",
+          "objectCount",
+          "attributeCount",
+          "withinDefaultLimit"
+        ],
+        "title": "EstimateResponse",
+        "description": "How big this lattice would be, before paying to draw it."
+      },
+      "Focus": {
+        "properties": {
+          "nodes": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Nodes"
+          },
+          "addedEdges": {
+            "items": {
+              "prefixItems": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "integer"
+                }
+              ],
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2
+            },
+            "type": "array",
+            "title": "Addededges"
+          },
+          "removedEdges": {
+            "items": {
+              "prefixItems": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "integer"
+                }
+              ],
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2
+            },
+            "type": "array",
+            "title": "Removededges"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Focus",
+        "description": "What the UI should highlight for this step."
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "Limits": {
+        "properties": {
+          "maxObjects": {
+            "type": "integer",
+            "title": "Maxobjects"
+          },
+          "maxAttributes": {
+            "type": "integer",
+            "title": "Maxattributes"
+          },
+          "maxUploadBytes": {
+            "type": "integer",
+            "title": "Maxuploadbytes"
+          },
+          "defaultMaxConcepts": {
+            "type": "integer",
+            "title": "Defaultmaxconcepts"
+          },
+          "hardMaxConcepts": {
+            "type": "integer",
+            "title": "Hardmaxconcepts"
+          },
+          "defaultMaxSteps": {
+            "type": "integer",
+            "title": "Defaultmaxsteps"
+          },
+          "hardMaxSteps": {
+            "type": "integer",
+            "title": "Hardmaxsteps"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "maxObjects",
+          "maxAttributes",
+          "maxUploadBytes",
+          "defaultMaxConcepts",
+          "hardMaxConcepts",
+          "defaultMaxSteps",
+          "hardMaxSteps"
+        ],
+        "title": "Limits",
+        "description": "Everything the UI needs to show sensible bounds without guessing."
+      },
+      "Meta": {
+        "properties": {
+          "dataset": {
+            "type": "string",
+            "title": "Dataset"
+          },
+          "algorithm": {
+            "type": "string",
+            "enum": [
+              "next_closure",
+              "close_by_one",
+              "in_close"
+            ],
+            "title": "Algorithm"
+          },
+          "granularity": {
+            "type": "string",
+            "enum": [
+              "concept",
+              "detailed"
+            ],
+            "title": "Granularity"
+          },
+          "objects": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Objects"
+          },
+          "attributes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Attributes"
+          },
+          "conceptCount": {
+            "type": "integer",
+            "title": "Conceptcount"
+          },
+          "stepCount": {
+            "type": "integer",
+            "title": "Stepcount"
+          },
+          "truncated": {
+            "type": "boolean",
+            "title": "Truncated",
+            "default": false
+          },
+          "maxConcepts": {
+            "type": "integer",
+            "title": "Maxconcepts"
+          },
+          "maxSteps": {
+            "type": "integer",
+            "title": "Maxsteps"
+          },
+          "minSupport": {
+            "type": "integer",
+            "title": "Minsupport",
+            "default": 0
+          },
+          "layoutMode": {
+            "type": "string",
+            "enum": [
+              "additive",
+              "layered"
+            ],
+            "title": "Layoutmode",
+            "default": "additive"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "dataset",
+          "algorithm",
+          "granularity",
+          "objects",
+          "attributes",
+          "conceptCount",
+          "stepCount",
+          "maxConcepts",
+          "maxSteps"
+        ],
+        "title": "Meta"
+      },
+      "RemoveEdge": {
+        "properties": {
+          "op": {
+            "type": "string",
+            "const": "remove_edge",
+            "title": "Op",
+            "default": "remove_edge"
+          },
+          "source": {
+            "type": "integer",
+            "title": "Source"
+          },
+          "target": {
+            "type": "integer",
+            "title": "Target"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "source",
+          "target"
+        ],
+        "title": "RemoveEdge"
+      },
+      "Step": {
+        "properties": {
+          "index": {
+            "type": "integer",
+            "title": "Index"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "init",
+              "concept_found",
+              "candidate",
+              "reject",
+              "done"
+            ],
+            "title": "Kind"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "ops": {
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/AddNode"
+                },
+                {
+                  "$ref": "#/components/schemas/AddEdge"
+                },
+                {
+                  "$ref": "#/components/schemas/RemoveEdge"
+                }
+              ],
+              "discriminator": {
+                "propertyName": "op",
+                "mapping": {
+                  "add_edge": "#/components/schemas/AddEdge",
+                  "add_node": "#/components/schemas/AddNode",
+                  "remove_edge": "#/components/schemas/RemoveEdge"
+                }
+              }
+            },
+            "type": "array",
+            "title": "Ops"
+          },
+          "focus": {
+            "$ref": "#/components/schemas/Focus"
+          },
+          "algo": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AlgoInfo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "index",
+          "kind",
+          "message"
+        ],
+        "title": "Step"
+      },
+      "Trace": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "const": 1,
+            "title": "Version",
+            "default": 1
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/Step"
+            },
+            "type": "array",
+            "title": "Steps"
+          },
+          "layout": {
+            "anyOf": [
+              {
+                "items": {
+                  "prefixItems": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ],
+                  "type": "array",
+                  "maxItems": 2,
+                  "minItems": 2
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Layout"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "meta",
+          "steps"
+        ],
+        "title": "Trace"
+      },
+      "TraceRequest": {
+        "properties": {
+          "context": {
+            "$ref": "#/components/schemas/ContextRef"
+          },
+          "objects": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Objects"
+          },
+          "attributes": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attributes"
+          },
+          "minSupport": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Minsupport",
+            "default": 0
+          },
+          "algorithm": {
+            "type": "string",
+            "enum": [
+              "next_closure",
+              "close_by_one",
+              "in_close"
+            ],
+            "title": "Algorithm",
+            "default": "next_closure"
+          },
+          "granularity": {
+            "type": "string",
+            "enum": [
+              "concept",
+              "detailed"
+            ],
+            "title": "Granularity",
+            "default": "concept"
+          },
+          "layoutMode": {
+            "type": "string",
+            "enum": [
+              "additive",
+              "layered"
+            ],
+            "title": "Layoutmode",
+            "default": "additive"
+          },
+          "maxConcepts": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maxconcepts"
+          },
+          "maxSteps": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 2.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maxsteps"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "context"
+        ],
+        "title": "TraceRequest"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    }
+  }
+}

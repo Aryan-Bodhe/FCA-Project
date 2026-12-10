@@ -14,6 +14,12 @@ from pydantic.alias_generators import to_camel
 AlgorithmId = Literal["next_closure", "close_by_one", "in_close"]
 Granularity = Literal["concept", "detailed"]
 StepKind = Literal["init", "concept_found", "candidate", "reject", "done"]
+
+#: What the algorithm decided about a tested attribute. `absorbed` is In-Close's
+#: case: the attribute does not shrink the extent, so it joins the intent as part
+#: of the closure without creating a concept -- neither an acceptance nor a
+#: rejection, and the UI colours it differently.
+Outcome = Literal["accepted", "rejected", "absorbed"]
 LayoutMode = Literal["additive", "layered"]
 
 #: (x, y) in the unit box, y = 0 at the top concept.
@@ -76,6 +82,7 @@ class AlgoInfo(CamelModel):
     candidate_intent: list[int] = Field(default_factory=list)
     candidate_extent: list[int] | None = None
     closure: list[int] | None = None
+    outcome: Outcome = "accepted"
     accepted: bool
     reason: str = ""
 

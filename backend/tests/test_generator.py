@@ -278,3 +278,36 @@ def test_generation_is_deterministic(airlines):
     first = trace_for(airlines, "close_by_one", granularity="detailed")
     second = trace_for(airlines, "close_by_one", granularity="detailed")
     assert first.model_dump() == second.model_dump()
+
+
+# -------------------------------------------------------------------- outcomes
+
+
+def test_absorbed_is_not_reported_as_a_rejection(airlines):
+    """In-Close absorbing an attribute into the closure is progress, not a
+    failed candidate; the step kind and the wording must both say so."""
+    trace = trace_for(airlines, "in_close", granularity="detailed")
+    absorbed = [s for s in trace.steps if s.algo and s.algo.outcome == "absorbed"]
+
+    assert absorbed, "In-Close on airlines absorbs attributes"
+    for step in absorbed:
+        assert step.kind == "candidate"
+        assert step.algo.accepted is False
+        assert "absorbing" in step.message.lower()
+        assert "reject" not in step.message.lower()
+
+
+@pytest.mark.parametrize("algorithm", ALGORITHM_IDS)
+def test_step_kind_matches_the_outcome(airlines, algorithm):
+    trace = trace_for(airlines, algorithm, granularity="detailed")
+    for step in trace.steps:
+        if step.algo is None:
+            continue
+        assert step.algo.accepted == (step.algo.outcome == "accepted")
+        assert step.kind == ("reject" if step.algo.outcome == "rejected" else "candidate")
+
+
+def test_only_in_close_absorbs(airlines):
+    for algorithm in ("next_closure", "close_by_one"):
+        trace = trace_for(airlines, algorithm, granularity="detailed")
+        assert not [s for s in trace.steps if s.algo and s.algo.outcome == "absorbed"]
