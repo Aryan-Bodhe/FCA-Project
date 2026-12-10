@@ -18,13 +18,15 @@ visualisation.
 - The code is not installed as a package. Imports assume `backend` is on
   `sys.path` (normally by running from `backend/` or setting
   `PYTHONPATH=backend`).
-- The current worktree may contain local changes in
-  `backend/graphing/concept_graph.py` and `backend/main.py`, an untracked
-  `backend/resch.ipynb`, an untracked root `hasse_diagram.png`, and generated
-  `__pycache__` directories. Do not discard those changes while working.
+- The current worktree may contain local changes in `backend/main.py` (the
+  research demo, which the owner edits to switch datasets) and generated
+  `__pycache__` directories. Do not discard those changes while working, and
+  stage explicit paths rather than `git add -A`.
 - `backend/temp/` and `backend/testing/` are ignored by `.gitignore`, but
   files currently exist there and are part of the local research workspace.
-- The root `app.py` and `frontend/main.py` are empty placeholders.
+  `resch.ipynb`, `hasse_diagram.png` and `gviz.py` live under `backend/temp/`.
+- The root `app.py` is an empty placeholder. `frontend/main.py` no longer
+  exists: `frontend/` is now a Vite + React + TypeScript app.
 
 ## Architecture
 
@@ -114,9 +116,9 @@ same-direction subset comparison.
   `build`, `dist`, `logs`, etc., and removes `*.pyc`, `*.pyo`, `*.log`, and
   `.coverage`. It prints every removal and a final count. It is destructive
   within its explicit allowlist; do not broaden its patterns casually.
-- [`hasse_diagram.png`](./hasse_diagram.png): local/generated PNG output,
-  currently untracked. It is not source and should not be used as an API or
-  test fixture unless deliberately promoted to a tracked asset.
+- [`README.md`](./README.md): the user-facing description -- what the tool
+  does, how to run it, the size story, the layout measurements, and the
+  repository layout. Keep its claims true; its numbers were measured.
 
 ### Models
 
@@ -197,11 +199,16 @@ the research scripts, rather than comparing lists.
 
 ### Graphing
 
-- [`backend/graphing/concept_graph.py`](./backend/graphing/concept_graph.py):
-  `ConceptLattice` wraps a `networkx.DiGraph`. Construction sorts concepts by
+- [`backend/graphing/concept_lattice.py`](./backend/graphing/concept_lattice.py):
+  `ConceptLattice` wraps a `networkx.DiGraph`. It is constructed empty --
+  `ConceptLattice()` -- and filled by `build(concepts)`, which sorts concepts by
   descending extent size, inserts the first as the top node, incrementally
   inserts the rest, validates node/concept counts and acyclicity, and
   finalizes compact object storage.
+
+  **This class is not used by the tracing or API path.** `backend/tracing/
+  lattice_builder.py` is, and the two are deliberately separate; see the
+  tracing section below for why.
   
   Each node initially has:
   - `objects`: the complete extent;
@@ -218,7 +225,7 @@ the research scripts, rather than comparing lists.
 
   `add_concept()` refuses changes after finalization, suppresses duplicates,
   finds immediate parents using the concept order, redirects child edges, and
-  stores only attribute deltas. `ConceptLattice([])` raises `ValueError`.
+  stores only attribute deltas. `build([])` raises `ValueError`.
   `_validate()` assumes the input order after sorting corresponds to node
   insertion order. Any changes to sorting or edge insertion must preserve
   concept reconstruction and the DAG invariant.
@@ -227,13 +234,10 @@ the research scripts, rather than comparing lists.
   vertical coordinate so the top is visually higher, labels nodes with stored
   object/attribute deltas, and renders using matplotlib. It does not save or
   return a figure explicitly.
-- [`backend/graphing/hasse_diagram.py`](./backend/graphing/hasse_diagram.py):
-  older skeletal alternative with `HasseNode` (concept plus parent/child
-  lists) and `HasseDiagram`. `construct()` is unimplemented and
-  `self.graph` starts as `None`. Do not assume it is wired to
-  `ConceptLattice`.
+  `concept_lattice.py` is the only module in `backend/graphing/`; the older
+  `hasse_diagram.py` skeleton has been removed.
 
-### Tracing (new; feeds the planned web visualiser)
+### Tracing (feeds the web visualiser)
 
 - [`backend/tracing/events.py`](./backend/tracing/events.py): internal
   (non-Pydantic) `ConceptEvent` / `CandidateEvent` dataclasses in integer
@@ -296,7 +300,7 @@ the research scripts, rather than comparing lists.
   both as regression fixtures and as the frontend's offline data.
   Note: NextClosure traces never contain `remove_edge` (lectic order visits
   superconcepts first); Close-by-One and In-Close traces do.
-- Not yet implemented (see `PLAN.md`): the frontend.
+- The frontend consumes these traces; see the frontend section below.
 
 ### API (`backend/api/`, run with uvicorn)
 
@@ -344,12 +348,49 @@ uvicorn api.main:app --app-dir backend --reload --port 8000
   display; its import path and data path currently make “run from root” and
   “run from backend” disagree, so resolve that deliberately rather than
   papering over one symptom.
-- [`frontend/main.py`](./frontend/main.py): empty frontend placeholder.
-- [`backend/README.md`](./backend/README.md): architecture sketch for a
-  future FastAPI JSON backend plus React Flow/ELK.js UI. It is descriptive,
-  not an implementation contract yet.
-- [`frontend/README.md`](./frontend/README.md): one-line statement that the
-  frontend is for FCA algorithm visualization; no setup instructions.
+- [`backend/README.md`](./backend/README.md): the original architecture sketch,
+  which named React Flow and ELK.js. Neither was used -- layout is computed in
+  Python and shipped in the trace. Treat this file as history, not contract.
+- [`frontend/README.md`](./frontend/README.md): how to run and build the
+  frontend, its scripts, and the two invariants below.
+
+### Frontend (`frontend/`, Vite + React + TypeScript)
+
+Runtime dependencies are React and React DOM, and nothing else: no graph
+library, no state library, no CSS framework. The bundle is ~79 kB gzipped. Do
+not add one of those without a reason the existing code cannot meet -- the app
+draws circles and lines at coordinates the backend already computed.
+
+- `src/api/schema.d.ts` is **generated** from `docs/openapi.json` by
+  `npm run gen:types`. Never hand-edit it. After changing a backend schema:
+  `python3 backend/scripts/export_openapi.py` then `npm run gen:types`.
+- `src/api/client.ts`, `useQuery.ts`: the typed client and a ~50-line cache
+  with a stale-response guard. `clearQueryCache()` exists for tests.
+- `src/state/store.tsx`: one `useReducer` behind context. **The store holds no
+  copy of the trace's length.** Actions that move the step index
+  (`goTo`, `step`, `last`, `nextConcept`, `setPlaying`) carry `stepCount`,
+  which the component reads from the trace it is rendering. An earlier version
+  copied it into the store and the copy could lag the trace on screen, leaving
+  the transport disabled. Do not reintroduce the copy.
+- `src/stepping/stateAt.ts`: `createStepper(trace)` replays ops with a
+  checkpoint every 25 steps. It is the TypeScript mirror of
+  `backend/tracing/replay.py`; change one, change the other.
+- `src/lattice/`: `LatticeCanvas.tsx` (SVG, pan/zoom, node states, ghost edges
+  for `focus.removedEdges`), `graph.ts` (adjacency, reduced labelling),
+  `exportImage.ts` (SVG/PNG/JSON export; it reads the page's own CSS rules
+  back out of `document.styleSheets` rather than duplicating them).
+- `src/components/`: `SourcePanel` (dataset, upload, sub-context, min support,
+  live estimate), `Controls`, `Explanation`, `ConceptDetails`, `ContextTable`,
+  `Tooltip`.
+- `src/urlState.ts`: query-string state, so a view is a shareable link.
+- `eslint.config.js`: small on purpose. `tsc` catches most things; what it
+  cannot catch is an incomplete hook dependency list, which has caused a real
+  bug here. `react-hooks/exhaustive-deps` is an error and `npm run build` runs
+  it.
+- Tests (`npm test`, Vitest + Testing Library): `stateAt.test.ts`,
+  `graph.test.ts`, `store.test.ts`, `urlState.test.ts`,
+  `exportImage.test.ts`, and `App.test.tsx`, which drives the real component
+  tree against the golden traces in `docs/examples/`.
 
 ### Notebooks and legacy prototypes
 
@@ -450,12 +491,21 @@ tests rather than changing `from_csv` semantics invisibly.
 
 ## Running and validating changes
 
-There is no declared environment, so first inspect the available Python and
-install only dependencies required by the code being exercised. The core
-runtime imports pandas, NetworkX, and (for drawing) matplotlib. NumPy,
-Graphviz, `fcapy`, and `fca` are used only by experiments/prototypes.
+A `.venv/` at the repository root is the working environment; activate it
+first (`source .venv/bin/activate`). Without it, `pytest`, `fastapi` and `ruff`
+are missing and the suite fails at collection. The core runtime imports pandas,
+NetworkX and Pydantic; FastAPI and uvicorn for the API; matplotlib only for the
+old demo. NumPy, Graphviz, `fcapy` and `fca` are used only by
+experiments/prototypes.
 
-From the repository root, the safest import setup is:
+To run the whole thing:
+
+```bash
+cd frontend && npm install && npm run build && cd ..
+uvicorn api.main:app --app-dir backend --port 8000     # serves API + frontend
+```
+
+From the repository root, the safest import setup for the old demo is:
 
 ```bash
 PYTHONPATH=backend python3 -m backend.main
@@ -466,12 +516,29 @@ working directory and selects `TkAgg`, so a headless environment may fail at
 the display step. For algorithm-only work, use a small script or an interactive
 session with `PYTHONPATH=backend` and avoid `draw()`.
 
-Run the test suite from the repository root (needs `pandas`, `networkx`,
-`pytest`; no GUI required):
+Run the test suite from the repository root (no GUI required):
 
 ```bash
-python3 -m pytest
+source .venv/bin/activate
+python3 -m pytest        # 569 tests
+ruff check backend       # the configured gate; `ruff format` is NOT used here,
+                         # the repository has never been formatted with it
 ```
+
+The frontend has its own suite:
+
+```bash
+cd frontend
+npm test                 # 85 tests, Vitest
+npm run build            # tsc --noEmit && eslint src && vite build
+```
+
+Note that building the frontend changes backend behaviour: once
+`frontend/dist` exists, `api.main` mounts it and serves app routes at `/`.
+`/api/*` is unaffected -- unknown API paths stay a JSON 404 -- but a test that
+asserts a status code for a non-`/api` path will see a different answer
+depending on whether `dist` is present. `test_api.py` builds a stand-in dist in
+a tmpdir for that reason.
 
 Useful focused checks:
 
@@ -539,15 +606,19 @@ unasked:
 
 - `FormalContext.save()` is a placeholder.
 - `BaseAlgorithm._step()` and `BaseAlgorithm.run()` are placeholders intended
-  for an abstract base but are not abstract methods.
-- `HasseDiagram.construct()` is a placeholder.
-- Root and frontend entrypoints are empty.
-- Input dimensions and Boolean values are not validated.
-- There is no packaging, dependency pinning (pyproject.toml lists unpinned
-  dependencies), CLI, web server, or automated CI.
-- The active demo has inconsistent import/data path assumptions and requires a
-  GUI backend for drawing.
-- Existing benchmark scripts target obsolete APIs.
+  for an abstract base but are not abstract methods. Every concrete algorithm
+  overrides `events()` and inherits a working `run()`, so these are dead.
+- Root `app.py` is empty.
+- `models/` still does not validate input dimensions or coerce cells to bool.
+  Everything reaching the API does go through `tracing/context_tools.py`, which
+  validates; a `FormalContext` built directly in a script does not.
+- There is no packaging or dependency pinning (`pyproject.toml` lists unpinned
+  dependencies and is not a package definition), no CLI, and no CI. The web
+  server exists (`backend/api/`).
+- The matplotlib demo (`backend/main.py`) has inconsistent import/data path
+  assumptions and needs a GUI backend. The web app replaces it for most
+  purposes but the demo is the owner's, so leave it alone unless asked.
+- Existing benchmark scripts under `backend/testing/` target obsolete APIs.
 
 Address gaps surgically when requested; do not rewrite the research project
 into a framework as an incidental cleanup.
@@ -568,4 +639,14 @@ After editing:
 - Validate lattice reconstruction and DAG invariants when touching graphing.
 - Check paths from the intended working directory and avoid GUI-only
   validation in headless environments.
+- After changing anything the API exposes, regenerate the committed artifacts
+  or their freshness tests will fail:
+  `python3 backend/scripts/export_openapi.py` (then `npm run gen:types` in
+  `frontend/`) and `python3 backend/scripts/make_example_traces.py`.
+- Run the frontend suite too when touching `tracing/` -- the golden traces in
+  `docs/examples/` are its fixtures.
 - Update this guide if file roles, commands, public APIs, or invariants change.
+
+A note on commits in this repository: `backend/main.py` carries the owner's
+uncommitted edits. Stage explicit paths. `git add -A` has swept it into a
+commit here before.

@@ -1,58 +1,169 @@
-# FCA-Project
+# Concept lattice, built step by step
 
-Formal Concept Analysis (FCA): enumerate formal concepts with several algorithms
-(NextClosure, Close-by-One, In-Close) and build the concept lattice. A
-step-by-step web visualiser is being built — see [`PLAN.md`](./PLAN.md) for the
-roadmap and [`AGENTS.md`](./AGENTS.md) for the repository map and invariants.
+A teaching tool for Formal Concept Analysis. Pick a context and an algorithm,
+press Next, and watch the concept lattice get built one concept at a time —
+with the reason each concept was found, or rejected, written out in words.
 
-## Dev setup
+Three algorithms are implemented and instrumented: **NextClosure** (Ganter),
+**Close-by-One** (Kuznetsov) and **In-Close** (Andrews). They agree on the
+concepts and disagree, interestingly, on the order they find them in — which is
+the thing this makes visible.
 
-Python 3.10+ is required (developed on 3.13). The code is **not** an installable
-package: `backend/` is put on the import path via `PYTHONPATH` (or pytest's
-`pythonpath` setting).
+```text
+CSV  ─▶  FormalContext  ─▶  algorithm.events()  ─▶  Trace (JSON)  ─▶  browser
+         integer indices    every decision,         steps + ops +     replays
+                            not just results        final layout      the steps
+```
+
+## Running it
+
+Everything is served by one process once the frontend is built:
 
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
-pip install pandas networkx pytest          # enough for the algorithms + tests
-# needed from the API chunk (C1) onwards:
-pip install fastapi "uvicorn[standard]" pydantic httpx
+pip install pandas networkx "pydantic>=2" fastapi "uvicorn[standard]" pytest httpx ruff matplotlib
+
+cd frontend && npm install && npm run build && cd ..
+
+uvicorn api.main:app --app-dir backend --port 8000
+# http://localhost:8000
 ```
 
-> `pyproject.toml` only declares dependencies and tool config (it is not a
-> package definition, so `pip install .` is not supported). Install the
-> libraries it lists with pip directly, as above.
-
-### Run the tests
-
-From the repository root:
+For frontend work, run Vite alongside it — it proxies `/api` to port 8000:
 
 ```bash
-python3 -m pytest
+cd frontend && npm run dev     # http://localhost:5173
 ```
 
-Tests live in `backend/tests/` (not `backend/testing/`, which is gitignored and
-holds stale research scripts).
+Without a built `frontend/dist`, the backend still serves the API on its own.
 
-### Quick algorithm check (no GUI)
+## What it does
+
+**Step through the construction.** First / Back / Next / Last, a slider, and
+play with an adjustable speed. Arrow keys, `Home`, `End` and `Space` work too.
+Node positions are computed once on the *finished* lattice and shipped with the
+trace, so stepping only ever reveals nodes — nothing moves under the cursor.
+
+**Watch the algorithm think.** In *detailed* mode every candidate attribute the
+algorithm tests becomes a step, labelled accepted, rejected or absorbed, with
+the reason in plain language and original labels:
+
+> Testing USA. Closing `{Asia_Pacific, USA}` pulls in `{Europe}`, which comes
+> before USA in the attribute order. That closed set is earlier in lectic order
+> and has already been visited, so the candidate is not canonical.
+
+This is the part a finished Hasse diagram can never show, and it is where the
+three algorithms visibly differ.
+
+**Connect the table to the diagram.** The cross-table panel shows the context
+itself; pinning a concept highlights its extent rows and intent columns. The
+diagram uses **reduced labelling** — each attribute written once, at the highest
+concept whose intent contains it, and each object once, at the lowest concept
+whose extent contains it.
+
+**Bring your own data.** Upload a CSV in the same shape as `data/` (first column
+object ids, the rest 0/1 attributes). It is validated and held in memory only —
+nothing is written to disk.
+
+**Export.** The current diagram as SVG or PNG, or the whole trace as JSON.
+
+### When the lattice is too big
+
+Concept count is exponential in the worst case: the 100×50 benchmark has 32,669
+concepts. Compute is not really the problem — readability is. 546 concepts
+already means 1,814 edges and an unreadable hairball. So instead of lazy
+loading, there are three honest ways to make the lattice smaller, all of which
+come from the FCA literature:
+
+- **Sub-contexts.** Switch attributes and objects off and the lattice is rebuilt
+  from what is left.
+- **Minimum support.** Keep only concepts whose extent has at least *k* objects.
+  This is the **iceberg concept lattice** — an order filter, closed under joins,
+  so what is left is still a lattice rather than an arbitrary subgraph. On the
+  40×20 benchmark: 546 concepts at *k*=0, 150 at *k*=5, 21 at *k*=10.
+- **Caps.** 500 concepts by default, 2,000 hard. Hitting one is not an error:
+  the trace comes back partial, flagged, and the UI says so. A live estimate
+  warns you before you generate anything.
+
+## Layout
+
+`y` is longest-path depth from the top concept. `x` is the **additive line
+diagram** of Ganter and Wille — each attribute gets a vector, a concept sits at
+the sum of the vectors of its intent — which is what gives a concept lattice its
+characteristic parallelogram look and keeps parallel edges parallel.
+
+Pure additive placement puts distinct concepts on top of each other, so nodes in
+a layer are then pushed apart to a minimum gap. Measured on the 20×12 benchmark
+(88 concepts, 234 edges):
+
+| layout | crossings | minimum separation |
+|---|---|---|
+| barycentre sweeps only | 1,821 | ok |
+| additive, no spreading | **1,675** | **0 — nodes overlap** |
+| additive + spreading (shipped) | 1,935 | guaranteed |
+
+The shipped layout trades 15% more crossings for never drawing two concepts in
+the same place. `"layered"` (barycentre sweeps) is selectable in the UI.
+
+On `data/fca_airlines.csv` the result has **zero** crossings and reproduces
+Figure 1 of the paper in `papers/` exactly, reduced labelling included.
+
+## Layout of the repository
+
+```text
+backend/
+  models/      FormalContext, FormalConcept -- labels become integer indices here
+  algorithms/  NextClosure, CloseByOne, InClose; each exposes events()
+  tracing/     events -> Trace: lattice_builder, layout, messages, generator,
+               schema (Pydantic), replay, context_tools (limits, iceberg)
+  api/         FastAPI app: datasets, algorithms, estimate, trace
+  tests/       569 tests
+  graphing/    the older matplotlib lattice, used by main.py, not by the API
+frontend/
+  src/api/     typed client generated from docs/openapi.json
+  src/stepping/  stateAt(trace, k) -- the TypeScript mirror of tracing/replay.py
+  src/lattice/   SVG canvas, reduced labelling, export
+  src/components/  source panel, controls, explanation, cross-table
+docs/
+  openapi.json, trace-format.md, examples/*.json (golden traces)
+data/          four Boolean contexts, 5x9 to 100x50
+papers/        the FCA visualisation paper the airlines example comes from
+```
+
+Two things worth knowing before changing anything:
+
+- **`backend/tracing/lattice_builder.py` is not `backend/graphing/concept_lattice.py`.**
+  The latter only handles concepts arriving top-down, so it is correct for
+  NextClosure order but wrong for Close-by-One and In-Close. The builder accepts
+  concepts in any order and reports which edges to add *and remove*, which is
+  what makes stepping possible.
+- **`frontend/src/stepping/stateAt.ts` mirrors `backend/tracing/replay.py`.**
+  Change one, change the other; the golden traces in `docs/examples/` check
+  both.
+
+## Tests
 
 ```bash
-PYTHONPATH=backend python3 - <<'PY'
-import pandas as pd
-from algorithms import NextClosure, CloseByOne, InClose
-from models import FormalContext
+python3 -m pytest                  # 569, from the repository root
+ruff check backend
 
-context = FormalContext.from_pandas(pd.read_csv("data/fca_airlines.csv", index_col=0))
-for algorithm_type in (NextClosure, CloseByOne, InClose):
-    print(algorithm_type.__name__, len(list(algorithm_type(context).run())))
-PY
+cd frontend && npm test            # 85, Vitest
+npm run build                      # tsc --noEmit && eslint && vite build
 ```
 
-### Demo (requires a display)
+The algorithms are checked against an independent brute-force enumerator on 50
+seeded random contexts plus edge cases; the trace builder against networkx's
+`transitive_reduction`; the API through `fastapi.testclient`; and the frontend
+through an integration test that drives the real component tree against the
+committed golden traces.
 
-```bash
-PYTHONPATH=backend python3 -m backend.main
-```
+`backend/tests/` is the real suite. `backend/testing/` and `backend/notebooks/`
+hold older research scripts that target obsolete APIs; they are kept for their
+history, not run.
 
-`backend/main.py` selects the TkAgg matplotlib backend and has path assumptions
-that currently differ between "run from root" and "run from backend"; it is a
-research demo, not the web app.
+## Background
+
+See [`PLAN.md`](./PLAN.md) for the design decisions and the progress log, and
+[`AGENTS.md`](./AGENTS.md) for the detailed file-by-file map and the invariants
+to preserve. [`docs/trace-format.md`](./docs/trace-format.md) specifies the
+trace JSON.
