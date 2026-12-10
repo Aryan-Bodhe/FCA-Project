@@ -393,6 +393,16 @@ draws circles and lines at coordinates the backend already computed.
 - `src/components/`: `SourcePanel` (dataset, upload, sub-context, min support,
   live estimate), `Controls`, `Explanation`, `ConceptDetails`, `ContextTable`,
   `Tooltip`.
+- `src/styles.css`: one stylesheet driven by custom properties; light and dark
+  are the same rules with a different variable set. The layout models a
+  specimen on a lit stage, and four surfaces ordered by elevation do the work:
+  `--stage` (the canvas, deepest and coolest, with an inset shadow),
+  `--shell`, `--panel` (panels, header, transport; `--panel-read` for the
+  right-hand readout) and `--raised` (inputs, cards, toolbars). Keep new
+  surfaces on that ladder rather than inventing a fifth colour, keep blue for
+  things you can act on, and do not reintroduce `text-transform: uppercase` on
+  labels -- thirteen shouting ALL-CAPS headings were the loudest problem the
+  design pass fixed.
 - `src/urlState.ts`: query-string state, so a view is a shareable link.
 - `eslint.config.js`: small on purpose. `tsc` catches most things; what it
   cannot catch is an incomplete hook dependency list, which has caused a real

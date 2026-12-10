@@ -118,7 +118,12 @@ export function Controls({ trace, conceptStepIndices }: Props) {
       </div>
 
       <span className="counter">
-        Step {stepIndex}/{last} · {concepts}/{trace.meta.conceptCount} concepts
+        <span>
+          Step {stepIndex}/{last}
+        </span>
+        <span className="counter-concepts">
+          {concepts}/{trace.meta.conceptCount} concepts
+        </span>
       </span>
 
       <label className="row counter" title="Delay between steps while playing">

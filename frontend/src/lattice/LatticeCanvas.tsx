@@ -329,40 +329,44 @@ export function LatticeCanvas({
         </g>
       </svg>
 
+      {/* Two jobs, so two groups: moving the view, and taking a copy of it. */}
       <div className="canvas-tools">
-        <button className="icon" onClick={() => zoomBy(1.25)} aria-label="Zoom in" title="Zoom in">
-          +
-        </button>
-        <button
-          className="icon"
-          onClick={() => zoomBy(1 / 1.25)}
-          aria-label="Zoom out"
-          title="Zoom out"
-        >
-          −
-        </button>
-        <button onClick={() => setView(IDENTITY)} title="Reset the view">
-          Fit
-        </button>
-        <span className="tool-sep" aria-hidden="true" />
-        <button
-          onClick={() => svgRef.current && exportSvg(svgRef.current, saveAs)}
-          title="Save the diagram as it looks now, as SVG"
-        >
-          SVG
-        </button>
-        <button
-          onClick={() => svgRef.current && void exportPng(svgRef.current, saveAs)}
-          title="Save the diagram as it looks now, as PNG"
-        >
-          PNG
-        </button>
-        <button
-          onClick={() => exportJson(trace, saveAs)}
-          title="Save the whole trace, every step of it, as JSON"
-        >
-          Trace
-        </button>
+        <div className="group">
+          <button className="icon" onClick={() => zoomBy(1.25)} aria-label="Zoom in" title="Zoom in">
+            +
+          </button>
+          <button
+            className="icon"
+            onClick={() => zoomBy(1 / 1.25)}
+            aria-label="Zoom out"
+            title="Zoom out"
+          >
+            −
+          </button>
+          <button onClick={() => setView(IDENTITY)} title="Reset the view">
+            Fit
+          </button>
+        </div>
+        <div className="group">
+          <button
+            onClick={() => svgRef.current && exportSvg(svgRef.current, saveAs)}
+            title="Save the diagram as it looks now, as SVG"
+          >
+            SVG
+          </button>
+          <button
+            onClick={() => svgRef.current && void exportPng(svgRef.current, saveAs)}
+            title="Save the diagram as it looks now, as PNG"
+          >
+            PNG
+          </button>
+          <button
+            onClick={() => exportJson(trace, saveAs)}
+            title="Save the whole trace, every step of it, as JSON"
+          >
+            Trace
+          </button>
+        </div>
       </div>
     </>
   );

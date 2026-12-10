@@ -189,7 +189,7 @@ export default function App() {
               onHover={onHover}
             />
             <div className="canvas-overlay">
-              {graph.nodes.size} concepts · {graph.edges.size} edges
+              {graph.nodes.size} concepts, {graph.edges.size} edges
               {trace.data.meta.truncated && " · partial"}
             </div>
             {state.nodeDisplay === "hover" && hover && (

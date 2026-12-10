@@ -25,9 +25,11 @@ export function ConceptDetails({ trace, state, adjacency, node, pinned }: Props)
         <div className="panel-title">
           <span>Concept</span>
         </div>
-        <p className="hint">
-          Hover a node to see its concept; click one to keep it here and highlight
-          everything above and below it.
+        {/* The space below stays empty until a node is picked, so say what
+            will fill it rather than leaving a blank half-panel. */}
+        <p className="placeholder">
+          Hover a node to see its concept. Click one to keep it here and
+          highlight everything above and below it.
         </p>
       </section>
     );

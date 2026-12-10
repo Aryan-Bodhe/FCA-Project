@@ -33,11 +33,13 @@ export function Explanation({ trace, step }: { trace: Trace; step: Step | undefi
       <div className="panel-title">
         <span>This step</span>
       </div>
-      <span className={`kind-tag ${tagClass}`}>{tagText}</span>
-      <p className="explanation" aria-live="polite">
-        {step.message}
-      </p>
-      {step.algo && <AlgoFacts algo={step.algo} trace={trace} />}
+      {/* Outcome, sentence and supporting facts are one card: the card's left
+          edge carries the outcome colour, so it changes as you step. */}
+      <div className={`explanation ${tagClass}`}>
+        <span className={`kind-tag ${tagClass}`}>{tagText}</span>
+        <p aria-live="polite">{step.message}</p>
+        {step.algo && <AlgoFacts algo={step.algo} trace={trace} />}
+      </div>
     </section>
   );
 }
