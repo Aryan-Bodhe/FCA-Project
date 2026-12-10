@@ -1,6 +1,7 @@
 import networkx as nx
 from models.concept import FormalConcept
 
+
 class ConceptLattice:
     def __init__(self):
         self.graph = nx.DiGraph()

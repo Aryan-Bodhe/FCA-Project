@@ -6,13 +6,11 @@ import random
 
 import networkx as nx
 import pytest
-
 from algorithms import CloseByOne, InClose, NextClosure
-from tracing.lattice_builder import LatticeBuilder
-from tracing.replay import GraphState, apply_op
-
 from helpers import index_concepts, load_context
 from reference import hasse_reference
+from tracing.lattice_builder import LatticeBuilder
+from tracing.replay import GraphState, apply_op
 
 ALGORITHMS = [NextClosure, CloseByOne, InClose]
 ALGORITHM_IDS = [a.__name__ for a in ALGORITHMS]
@@ -149,7 +147,9 @@ def test_multiple_parents_and_children():
     assert n.children == (bottom,)
     # bottom was attached directly below A and B before N existed
     assert set(n.removed_edges) == {(a, bottom), (b, bottom)}
-    assert builder.edges == {(top, a), (top, b), (a, n.node_id), (b, n.node_id), (n.node_id, bottom)}
+    assert builder.edges == {
+        (top, a), (top, b), (a, n.node_id), (b, n.node_id), (n.node_id, bottom)
+    }
 
 
 def test_non_child_descendant_gets_linked():

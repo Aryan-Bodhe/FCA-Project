@@ -6,11 +6,9 @@ import random
 
 import pandas as pd
 import pytest
-
 from algorithms import CloseByOne, InClose, NextClosure
-from models import FormalContext
-
 from helpers import DATA_DIR, canonical, context_from_matrix
+from models import FormalContext
 from reference import bruteforce_concepts
 
 ALGORITHMS = [NextClosure, CloseByOne, InClose]

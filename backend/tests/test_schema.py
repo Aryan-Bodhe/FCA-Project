@@ -3,16 +3,13 @@
 from __future__ import annotations
 
 import json
-from pathlib import Path
 
 import pytest
+from helpers import DATA_DIR
 from pydantic import ValidationError
-
+from reference import hasse_reference
 from tracing.replay import ReplayError, replay
 from tracing.schema import AddEdge, AddNode, Focus, Meta, RemoveEdge, Step, Trace
-
-from helpers import DATA_DIR
-from reference import hasse_reference
 
 TINY = DATA_DIR.parent / "docs" / "examples" / "tiny_trace.json"
 
@@ -154,7 +151,9 @@ def test_fixture_matches_the_context(tiny):
     rows = {0: {2}, 1: {1, 2}, 2: {0, 1}}  # object index -> attribute indices
     final = replay(tiny)
     for extent, intent in final.nodes.values():
-        derived_intent = set(range(3)) if not extent else set.intersection(*(rows[g] for g in extent))
+        derived_intent = (
+            set(range(3)) if not extent else set.intersection(*(rows[g] for g in extent))
+        )
         derived_extent = {g for g, attrs in rows.items() if intent <= attrs}
         assert set(intent) == derived_intent
         assert set(extent) == derived_extent

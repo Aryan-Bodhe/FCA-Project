@@ -1,5 +1,7 @@
 from pathlib import Path
+
 import pandas as pd
+
 
 class FormalContext:
     def __init__(self, objects: list, attributes: list, relations: list[list]):

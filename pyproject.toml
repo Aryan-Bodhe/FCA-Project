@@ -31,4 +31,17 @@ pythonpath = ["backend"]
 
 [tool.ruff]
 line-length = 100
-extend-exclude = ["backend/notebooks", "backend/testing", "backend/temp"]
+# Research demo + exploratory scripts, kept as the author wrote them.
+extend-exclude = [
+    "backend/notebooks",
+    "backend/testing",
+    "backend/temp",
+    "backend/main.py",
+]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.ruff.lint.per-file-ignores]
+# Reflexivity of the concept order is the point of these assertions.
+"backend/tests/test_concept_order.py" = ["PLR0124"]

@@ -6,7 +6,7 @@ name (`populate_by_name=True`); serialise with `by_alias=True`.
 
 from __future__ import annotations
 
-from typing import Annotated, Literal, Optional, Union
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from pydantic.alias_generators import to_camel
@@ -50,7 +50,7 @@ class RemoveEdge(CamelModel):
     target: int
 
 
-GraphOp = Annotated[Union[AddNode, AddEdge, RemoveEdge], Field(discriminator="op")]
+GraphOp = Annotated[AddNode | AddEdge | RemoveEdge, Field(discriminator="op")]
 
 
 # ------------------------------------------------------------------------- steps
@@ -68,10 +68,10 @@ class AlgoInfo(CamelModel):
     """Algorithm-internal detail; only present in `detailed` granularity."""
 
     depth: int = 0
-    attribute: Optional[int] = None
+    attribute: int | None = None
     candidate_intent: list[int] = Field(default_factory=list)
-    candidate_extent: Optional[list[int]] = None
-    closure: Optional[list[int]] = None
+    candidate_extent: list[int] | None = None
+    closure: list[int] | None = None
     accepted: bool
     reason: str = ""
 
@@ -82,7 +82,7 @@ class Step(CamelModel):
     message: str
     ops: list[GraphOp] = Field(default_factory=list)
     focus: Focus = Field(default_factory=Focus)
-    algo: Optional[AlgoInfo] = None
+    algo: AlgoInfo | None = None
 
 
 # -------------------------------------------------------------------------- trace
@@ -107,7 +107,7 @@ class Trace(CamelModel):
     steps: list[Step]
 
     @model_validator(mode="after")
-    def _check_structure(self) -> "Trace":
+    def _check_structure(self) -> Trace:
         steps = self.steps
         if not steps:
             raise ValueError("a trace needs at least an 'init' and a 'done' step")

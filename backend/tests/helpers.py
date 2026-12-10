@@ -10,7 +10,6 @@ import os
 from pathlib import Path
 
 import pandas as pd
-
 from models import FormalContext
 
 # backend/tests/helpers.py -> parents[0]=tests, [1]=backend, [2]=repo root

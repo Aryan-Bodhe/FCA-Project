@@ -142,7 +142,14 @@ same-direction subset comparison.
   exports `NextClosure`, `CloseByOne`, and `InClose` through `__all__`.
 - [`backend/algorithms/base.py`](./backend/algorithms/base.py):
   `BaseAlgorithm` owns a context and an unused `concepts` list. Its `_step()`
-  and `run()` are placeholders. `derive_objects(m)` and
+  and `run()` are placeholders; `events(detail=False)` raises
+  `NotImplementedError` and is the hook every concrete algorithm implements.
+  `closure_with_extent(A)` returns `(A', A'')` in one pass (the extent that
+  `closure_of_attributes` computes and throws away), `_concepts_from_events()`
+  maps an `events(detail=False)` stream back to labelled `FormalConcept`s, and
+  `format_objects`/`format_attributes`/`object_label`/`attribute_label` render
+  original labels **for explanation text only** -- all computation stays on
+  integer indices. `derive_objects(m)` and
   `derive_attributes(g)` scan the normalized relation. `intersection()` is a
   list-preserving helper; `is_subset()` converts both operands to sets.
   `closure_of_attributes()` computes `A''`; `compute_extent()` and
@@ -151,29 +158,39 @@ same-direction subset comparison.
   currently use linear list intersections, so performance is deliberately
   simple rather than optimized.
 - [`backend/algorithms/nextclosure.py`](./backend/algorithms/nextclosure.py):
-  `NextClosure._step(found_concept)` scans attributes in reverse lectic order,
-  creates a candidate prefix plus one attribute, closes it, and accepts it
-  only when the closure does not alter the prefix before that attribute.
-  `run()` yields the closure of the empty intent first, then repeatedly yields
-  the next closed intent until it equals all attributes or no candidate exists.
-  It is a generator; never call `len(algo.run())` without materializing it.
+  `NextClosure.events(detail)` scans attributes in reverse lectic order, creates
+  a candidate prefix plus one attribute, closes it, and accepts it only when the
+  closure does not alter the prefix before that attribute. It yields the closure
+  of the empty intent first, then the next closed intent until it equals all
+  attributes or no candidate exists. `run()` is a thin wrapper over
+  `events(detail=False)`. Both are generators; never call `len(algo.run())`
+  without materializing it.
 - [`backend/algorithms/closebyone.py`](./backend/algorithms/closebyone.py):
-  `CloseByOne._step(A, y)` recursively tests attributes from `y`, closes
-  `A + [i]`, and applies the canonical-prefix test
-  `A[:i] == C[:i]` expressed through `intersection`. `run()` yields the empty
-  closure and recursively discovered closures. It relies on attributes being
-  normalized, ordered integers.
+  `CloseByOne._events(intent, start, depth, detail)` recursively tests attributes
+  from `start`, closes `intent + [i]`, and applies the canonical-prefix test
+  `A[:i] == C[:i]` expressed through `intersection`. It emits the concept
+  immediately when a candidate passes, then descends. It relies on attributes
+  being normalized, ordered integers.
 - [`backend/algorithms/inclose.py`](./backend/algorithms/inclose.py):
-  `InClose._step(objects, attributes, index)` recursively intersects the
-  current extent with each candidate attribute extent. Attributes that do not
-  reduce the extent are appended directly; reducing candidates are accepted
-  only if no earlier unselected attribute contains the new extent. An empty
-  new extent yields the full attribute list; otherwise recursion continues and
-  then yields the new attribute list. `run()` seeds recursion from the closure
-  of the empty intent. Be careful with mutable `attributes.append(i)`: this is
-  the algorithm's current state-sharing behavior.
+  `InClose._events(extent, intent, start, depth, detail)` recursively intersects
+  the current extent with each candidate attribute extent. Attributes that do not
+  reduce the extent are appended directly (`absorbed`); reducing candidates are
+  accepted only if no earlier unselected attribute contains the new extent. An
+  empty new extent emits the full attribute list; otherwise recursion continues
+  and the concept is emitted **after** the descent. Be careful with mutable
+  `intent.append(i)`: the descent completing the parent's intent is exactly why
+  the concept trails its candidate, and it is the algorithm's state-sharing
+  behavior. Intents are sorted before being emitted (In-Close builds them out of
+  order), so `run()` now returns each concept's attributes in index order; the
+  concept sets and discovery order are unchanged.
 
-All three active implementations return labeled `FormalConcept` objects, but
+All three implement `events(detail=False) -> Iterator[ConceptEvent]` as the
+single source of truth, with `run()` a thin wrapper that remaps to labels, so the
+trace and the plain concept stream cannot drift (pinned by
+`backend/tests/test_events.py`). With `detail=True` they additionally emit a
+`CandidateEvent` per tested attribute, carrying an `outcome`
+(`accepted` / `rejected` / `absorbed`) and a plain-language `reason` using
+original labels. All three return labeled `FormalConcept` objects from `run()`, but
 their output order is algorithm-specific. Compare concept collections using
 canonical sets of `(frozenset(objects), frozenset(attributes))`, as shown in
 the research scripts, rather than comparing lists.
@@ -218,6 +235,9 @@ the research scripts, rather than comparing lists.
 
 ### Tracing (new; feeds the planned web visualiser)
 
+- [`backend/tracing/events.py`](./backend/tracing/events.py): internal
+  (non-Pydantic) `ConceptEvent` / `CandidateEvent` dataclasses in integer
+  indices, the hand-off from `algorithms/` to the trace generator.
 - [`backend/tracing/schema.py`](./backend/tracing/schema.py): Pydantic v2 models
   for the trace contract in `PLAN.md` §3 (`Trace`, `Meta`, `Step`, `Focus`,
   `AlgoInfo`, and the `AddNode`/`AddEdge`/`RemoveEdge` op union). JSON uses
@@ -240,8 +260,9 @@ the research scripts, rather than comparing lists.
   (3×3 context, 6 concepts, one in-between insertion) and a pointer to the spec.
   Note: NextClosure traces never contain `remove_edge` (lectic order visits
   superconcepts first); Close-by-One and In-Close traces do.
-- Not yet implemented (see `PLAN.md`): algorithm `events()` streams (B3/B4),
-  `generator.py`/`registry.py`/`messages.py` (B5), the FastAPI app (C1).
+- Not yet implemented (see `PLAN.md`): `generator.py`/`registry.py`/`messages.py`
+  (B5), `layout.py` (B6), `context_tools.py` (B7), the FastAPI app (C1), the
+  frontend.
 
 ### Entrypoints and experiments
 
