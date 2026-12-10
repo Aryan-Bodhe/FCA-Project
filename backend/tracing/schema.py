@@ -14,6 +14,10 @@ from pydantic.alias_generators import to_camel
 AlgorithmId = Literal["next_closure", "close_by_one", "in_close"]
 Granularity = Literal["concept", "detailed"]
 StepKind = Literal["init", "concept_found", "candidate", "reject", "done"]
+LayoutMode = Literal["additive", "layered"]
+
+#: (x, y) in the unit box, y = 0 at the top concept.
+Position = tuple[float, float]
 
 
 class CamelModel(BaseModel):
@@ -99,12 +103,19 @@ class Meta(CamelModel):
     truncated: bool = False
     max_concepts: int
     max_steps: int
+    min_support: int = 0
+    layout_mode: LayoutMode = "additive"
 
 
 class Trace(CamelModel):
     version: Literal[1] = 1
     meta: Meta
     steps: list[Step]
+
+    #: Final position of every node, indexed by node id. Computed once on the
+    #: finished lattice so that stepping only reveals nodes instead of moving
+    #: them. Optional: a hand-written trace may omit it.
+    layout: list[Position] | None = None
 
     @model_validator(mode="after")
     def _check_structure(self) -> Trace:
@@ -126,5 +137,9 @@ class Trace(CamelModel):
         if self.meta.concept_count != n_concepts:
             raise ValueError(
                 f"meta.conceptCount is {self.meta.concept_count} but ops add {n_concepts} nodes"
+            )
+        if self.layout is not None and len(self.layout) != n_concepts:
+            raise ValueError(
+                f"layout has {len(self.layout)} positions but there are {n_concepts} concepts"
             )
         return self

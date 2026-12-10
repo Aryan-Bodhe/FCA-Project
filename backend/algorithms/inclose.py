@@ -2,9 +2,8 @@
 
 from collections.abc import Iterator
 
-from tracing.events import AlgoEvent, CandidateEvent, ConceptEvent
-
 from algorithms.base import BaseAlgorithm, FormalConcept, intersection, is_subset
+from tracing.events import AlgoEvent, CandidateEvent, ConceptEvent
 
 
 class InClose(BaseAlgorithm):

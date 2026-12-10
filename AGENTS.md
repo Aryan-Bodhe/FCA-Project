@@ -246,6 +246,40 @@ the research scripts, rather than comparing lists.
 - [`backend/tracing/replay.py`](./backend/tracing/replay.py): `replay(trace,
   upto)` applies ops to a `GraphState` with strict validation (mirrors the
   frontend's future `stateAt`).
+- [`backend/tracing/generator.py`](./backend/tracing/generator.py):
+  `generate_trace(context, *, dataset, algorithm, granularity, max_concepts,
+  max_steps, min_support, layout_mode, restricted)` is the one entry point that
+  turns an algorithm into a `Trace`: `events()` -> min-support filter ->
+  `LatticeBuilder` -> `Step[]` -> `Trace` with a layout. Caps are not errors;
+  hitting one returns a partial trace with `meta.truncated` set and still appends
+  the `done` step. `concept_steps(trace)` filters the steps where a concept
+  appeared.
+- [`backend/tracing/registry.py`](./backend/tracing/registry.py): api id ->
+  class, display name, description, `supports_detailed`. `get(id)` raises
+  `UnknownAlgorithm` (-> HTTP 404).
+- [`backend/tracing/messages.py`](./backend/tracing/messages.py): the sentence
+  shown at each step, written with original labels and abbreviated past
+  `LABEL_LIMIT` (8) entries.
+- [`backend/tracing/layout.py`](./backend/tracing/layout.py): diagram positions,
+  computed **once on the final lattice** and shipped in `Trace.layout` so that
+  stepping only reveals nodes instead of moving them. `y` is longest-path depth
+  (`depths()`); `x` is either the FCA additive line diagram (default: attribute
+  vectors summed over the intent, then nodes in a layer pushed apart to
+  `MIN_GAP`) or generic barycentre sweeps (`"layered"`). `count_crossings()` and
+  `minimum_separation()` exist so tests can assert layout quality. Measured:
+  additive beats layered on crossings, and the spreading step is what stops
+  distinct concepts being drawn on top of each other.
+- [`backend/tracing/context_tools.py`](./backend/tracing/context_tools.py):
+  the gate every context passes through. `validate_frame()` / `parse_csv()`
+  (non-empty, <= 200 objects x 50 attributes, unique labels, 0/1 cells) raise
+  `ContextError` (-> HTTP 422) with user-facing text; `restrict()` builds a
+  sub-context from chosen rows/columns *before* `FormalContext.from_pandas`;
+  `above_support()` is the iceberg (minimum-support) filter, an order filter of
+  the lattice; `count_concepts()` is the pre-flight estimate that stops at a cap.
+  Limits live here: `DEFAULT_MAX_CONCEPTS = 500`, `HARD_MAX_CONCEPTS = 2000`.
+- [`backend/scripts/make_example_traces.py`](./backend/scripts/make_example_traces.py):
+  regenerates the golden traces in `docs/examples/`; `test_generator.py` checks
+  they are not stale.
 - [`backend/tracing/lattice_builder.py`](./backend/tracing/lattice_builder.py):
   `LatticeBuilder.add(extent, intent) -> StepDelta` maintains the Hasse diagram
   for concepts arriving in **any order** and reports the added/removed edges.
@@ -256,13 +290,13 @@ the research scripts, rather than comparing lists.
   extent-size-sorted input (its constructor sorts). It yields a wrong Hasse
   diagram for Close-by-One / In-Close order and for random permutations. Do not
   use it for step-by-step traces.
-- `docs/examples/tiny_trace.json`, `docs/trace-format.md`: hand-checked fixture
-  (3×3 context, 6 concepts, one in-between insertion) and a pointer to the spec.
+- `docs/examples/*.json`, `docs/trace-format.md`: `tiny_trace.json` is the
+  hand-checked fixture (3×3 context, 6 concepts, one in-between insertion); the
+  `airlines_*` files are golden traces produced by the generator script, used
+  both as regression fixtures and as the frontend's offline data.
   Note: NextClosure traces never contain `remove_edge` (lectic order visits
   superconcepts first); Close-by-One and In-Close traces do.
-- Not yet implemented (see `PLAN.md`): `generator.py`/`registry.py`/`messages.py`
-  (B5), `layout.py` (B6), `context_tools.py` (B7), the FastAPI app (C1), the
-  frontend.
+- Not yet implemented (see `PLAN.md`): the FastAPI app (C1) and the frontend.
 
 ### Entrypoints and experiments
 

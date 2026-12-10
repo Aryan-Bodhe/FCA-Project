@@ -6,6 +6,7 @@ The 100x50 dataset is intentionally NOT used: enumeration can explode.
 from __future__ import annotations
 
 import pytest
+
 from algorithms import CloseByOne, InClose, NextClosure
 from helpers import canonical, load_context
 
@@ -70,6 +71,7 @@ def test_concepts_are_closed_pairs(results, dataset, algorithm):
     """Each yielded (extent, intent) must be a genuine concept: the intent is
     exactly the set of attributes shared by all objects of the extent."""
     import pandas as pd
+
     from helpers import DATA_DIR
 
     df = pd.read_csv(DATA_DIR / f"{dataset}.csv", index_col=0).astype(bool)

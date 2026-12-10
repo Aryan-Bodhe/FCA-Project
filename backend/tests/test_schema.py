@@ -5,8 +5,9 @@ from __future__ import annotations
 import json
 
 import pytest
-from helpers import DATA_DIR
 from pydantic import ValidationError
+
+from helpers import DATA_DIR
 from reference import hasse_reference
 from tracing.replay import ReplayError, replay
 from tracing.schema import AddEdge, AddNode, Focus, Meta, RemoveEdge, Step, Trace

@@ -1,0 +1,1183 @@
+{
+  "version": 1,
+  "meta": {
+    "dataset": "fca_airlines",
+    "algorithm": "in_close",
+    "granularity": "detailed",
+    "objects": [
+      "Air_Canada",
+      "Air_New_Zealand",
+      "Nippon_Airways",
+      "Ansett_Australia",
+      "Austrian_Airlines"
+    ],
+    "attributes": [
+      "Latin_America",
+      "Europe",
+      "Canada",
+      "Asia_Pacific",
+      "Middle_East",
+      "Africa",
+      "Mexico",
+      "Carribean",
+      "USA"
+    ],
+    "conceptCount": 6,
+    "stepCount": 37,
+    "truncated": false,
+    "maxConcepts": 500,
+    "maxSteps": 20000,
+    "minSupport": 0,
+    "layoutMode": "additive"
+  },
+  "steps": [
+    {
+      "index": 0,
+      "kind": "init",
+      "message": "Context: 5 objects × 9 attributes. Algorithm: In-Close. The lattice starts empty.",
+      "ops": [],
+      "focus": {
+        "nodes": [],
+        "addedEdges": [],
+        "removedEdges": []
+      }
+    },
+    {
+      "index": 1,
+      "kind": "concept_found",
+      "message": "Concept #0 found — extent {Air_Canada, Air_New_Zealand, Nippon_Airways, Ansett_Australia, Austrian_Airlines}, intent {Asia_Pacific}. It is the top concept.",
+      "ops": [
+        {
+          "op": "add_node",
+          "id": 0,
+          "extent": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ],
+          "intent": [
+            3
+          ]
+        }
+      ],
+      "focus": {
+        "nodes": [
+          0
+        ],
+        "addedEdges": [],
+        "removedEdges": []
+      }
+    },
+    {
+      "index": 2,
+      "kind": "candidate",
+      "message": "trying Latin_America. Latin_America shrinks the extent to {Air_Canada}, and no earlier attribute outside the intent holds for all of those objects, so this branch owns the concept. Descending to complete its intent.",
+      "ops": [],
+      "focus": {
+        "nodes": [],
+        "addedEdges": [],
+        "removedEdges": []
+      },
+      "algo": {
+        "depth": 0,
+        "attribute": 0,
+        "candidateIntent": [
+          0,
+          3
+        ],
+        "candidateExtent": [
+          0
+        ],
+        "accepted": true,
+        "reason": "Latin_America shrinks the extent to {Air_Canada}, and no earlier attribute outside the intent holds for all of those objects, so this branch owns the concept. Descending to complete its intent."
+      }
+    },
+    {
+      "index": 3,
+      "kind": "reject",
+      "message": "Depth 1: testing Europe. Every object in {Air_Canada} has Europe, so the extent does not shrink. Europe joins this concept's intent as part of its closure; no new concept is created.",
+      "ops": [],
+      "focus": {
+        "nodes": [],
+        "addedEdges": [],
+        "removedEdges": []
+      },
+      "algo": {
+        "depth": 1,
+        "attribute": 1,
+        "candidateIntent": [
+          0,
+          1,
+          3
+        ],
+        "candidateExtent": [
+          0
+        ],
+        "accepted": false,
+        "reason": "Every object in {Air_Canada} has Europe, so the extent does not shrink. Europe joins this concept's intent as part of its closure; no new concept is created."
+      }
+    },
+    {
+      "index": 4,
+      "kind": "reject",
+      "message": "Depth 1: testing Canada. Every object in {Air_Canada} has Canada, so the extent does not shrink. Canada joins this concept's intent as part of its closure; no new concept is created.",
+      "ops": [],
+      "focus": {
+        "nodes": [],
+        "addedEdges": [],
+        "removedEdges": []
+      },
+      "algo": {
+        "depth": 1,
+        "attribute": 2,
+        "candidateIntent": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "candidateExtent": [
+          0
+        ],
+        "accepted": false,
+        "reason": "Every object in {Air_Canada} has Canada, so the extent does not shrink. Canada joins this concept's intent as part of its closure; no new concept is created."
+      }
+    },
+    {
+      "index": 5,
+      "kind": "reject",
+      "message": "Depth 1: testing Middle_East. Every object in {Air_Canada} has Middle_East, so the extent does not shrink. Middle_East joins this concept's intent as part of its closure; no new concept is created.",
+      "ops": [],
+      "focus": {
+        "nodes": [],
+        "addedEdges": [],
+        "removedEdges": []
+      },
+      "algo": {
+        "depth": 1,
+        "attribute": 4,
+        "candidateIntent": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "candidateExtent": [
+          0
+        ],
+        "accepted": false,
+        "reason": "Every object in {Air_Canada} has Middle_East, so the extent does not shrink. Middle_East joins this concept's intent as part of its closure; no new concept is created."
+      }
+    },
+    {
+      "index": 6,
+      "kind": "candidate",
+      "message": "Depth 1: trying Africa. Africa shrinks the extent to {}, and no earlier attribute outside the intent holds for all of those objects, so this branch owns the concept. Descending to complete its intent.",
+      "ops": [],
+      "focus": {
+        "nodes": [],
+        "addedEdges": [],
+        "removedEdges": []
+      },
+      "algo": {
+        "depth": 1,
+        "attribute": 5,
+        "candidateIntent": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "candidateExtent": [],
+        "accepted": true,
+        "reason": "Africa shrinks the extent to {}, and no earlier attribute outside the intent holds for all of those objects, so this branch owns the concept. Descending to complete its intent."
+      }
+    },
+    {
+      "index": 7,
+      "kind": "concept_found",
+      "message": "Concept #1 found — extent {}, intent {Latin_America, Europe, Canada, Asia_Pacific, Middle_East, Africa, Mexico, Carribean, … (+1 more)}. Inserted below #0.",
+      "ops": [
+        {
+          "op": "add_node",
+          "id": 1,
+          "extent": [],
+          "intent": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ]
+        },
+        {
+          "op": "add_edge",
+          "source": 0,
+          "target": 1
+        }
+      ],
+      "focus": {
+        "nodes": [
+          1
+        ],
+        "addedEdges": [
+          [
+            0,
+            1
+          ]
+        ],
+        "removedEdges": []
+      }
+    },
+    {
+      "index": 8,
+      "kind": "reject",
+      "message": "Depth 1: testing Mexico. Every object in {Air_Canada} has Mexico, so the extent does not shrink. Mexico joins this concept's intent as part of its closure; no new concept is created.",
+      "ops": [],
+      "focus": {
+        "nodes": [],
+        "addedEdges": [],
+        "removedEdges": []
+      },
+      "algo": {
+        "depth": 1,
+        "attribute": 6,
+        "candidateIntent": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          6
+        ],
+        "candidateExtent": [
+          0
+        ],
+        "accepted": false,
+        "reason": "Every object in {Air_Canada} has Mexico, so the extent does not shrink. Mexico joins this concept's intent as part of its closure; no new concept is created."
+      }
+    },
+    {
+      "index": 9,
+      "kind": "reject",
+      "message": "Depth 1: testing Carribean. Every object in {Air_Canada} has Carribean, so the extent does not shrink. Carribean joins this concept's intent as part of its closure; no new concept is created.",
+      "ops": [],
+      "focus": {
+        "nodes": [],
+        "addedEdges": [],
+        "removedEdges": []
+      },
+      "algo": {
+        "depth": 1,
+        "attribute": 7,
+        "candidateIntent": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          6,
+          7
+        ],
+        "candidateExtent": [
+          0
+        ],
+        "accepted": false,
+        "reason": "Every object in {Air_Canada} has Carribean, so the extent does not shrink. Carribean joins this concept's intent as part of its closure; no new concept is created."
+      }
+    },
+    {
+      "index": 10,
+      "kind": "reject",
+      "message": "Depth 1: testing USA. Every object in {Air_Canada} has USA, so the extent does not shrink. USA joins this concept's intent as part of its closure; no new concept is created.",
+      "ops": [],
+      "focus": {
+        "nodes": [],
+        "addedEdges": [],
+        "removedEdges": []
+      },
+      "algo": {
+        "depth": 1,
+        "attribute": 8,
+        "candidateIntent": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          6,
+          7,
+          8
+        ],
+        "candidateExtent": [
+          0
+        ],
+        "accepted": false,
+        "reason": "Every object in {Air_Canada} has USA, so the extent does not shrink. USA joins this concept's intent as part of its closure; no new concept is created."
+      }
+    },
+    {
+      "index": 11,
+      "kind": "concept_found",
+      "message": "Concept #2 found — extent {Air_Canada}, intent {Latin_America, Europe, Canada, Asia_Pacific, Middle_East, Mexico, Carribean, USA}. Inserted below #0. Inserted above #1. Edge #0→#1 replaced because #2 lies between them.",
+      "ops": [
+        {
+          "op": "add_node",
+          "id": 2,
+          "extent": [
+            0
+          ],
+          "intent": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            6,
+            7,
+            8
+          ]
+        },
+        {
+          "op": "remove_edge",
+          "source": 0,
+          "target": 1
+        },
+        {
+          "op": "add_edge",
+          "source": 0,
+          "target": 2
+        },
+        {
+          "op": "add_edge",
+          "source": 2,
+          "target": 1
+        }
+      ],
+      "focus": {
+        "nodes": [
+          2
+        ],
+        "addedEdges": [
+          [
+            0,
+            2
+          ],
+          [
+            2,
+            1
+          ]
+        ],
+        "removedEdges": [
+          [
+            0,
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "index": 12,
+      "kind": "candidate",
+      "message": "trying Europe. Europe shrinks the extent to {Air_Canada, Air_New_Zealand, Nippon_Airways, Austrian_Airlines}, and no earlier attribute outside the intent holds for all of those objects, so this branch owns the concept. Descending to complete its intent.",
+      "ops": [],
+      "focus": {
+        "nodes": [],
+        "addedEdges": [],
+        "removedEdges": []
+      },
+      "algo": {
+        "depth": 0,
+        "attribute": 1,
+        "candidateIntent": [
+          1,
+          3
+        ],
+        "candidateExtent": [
+          0,
+          1,
+          2,
+          4
+        ],
+        "accepted": true,
+        "reason": "Europe shrinks the extent to {Air_Canada, Air_New_Zealand, Nippon_Airways, Austrian_Airlines}, and no earlier attribute outside the intent holds for all of those objects, so this branch owns the concept. Descending to complete its intent."
+      }
+    },
+    {
+      "index": 13,
+      "kind": "candidate",
+      "message": "Depth 1: trying Canada. Canada shrinks the extent to {Air_Canada, Austrian_Airlines}, and no earlier attribute outside the intent holds for all of those objects, so this branch owns the concept. Descending to complete its intent.",
+      "ops": [],
+      "focus": {
+        "nodes": [],
+        "addedEdges": [],
+        "removedEdges": []
+      },
+      "algo": {
+        "depth": 1,
+        "attribute": 2,
+        "candidateIntent": [
+          1,
+          2,
+          3
+        ],
+        "candidateExtent": [
+          0,
+          4
+        ],
+        "accepted": true,
+        "reason": "Canada shrinks the extent to {Air_Canada, Austrian_Airlines}, and no earlier attribute outside the intent holds for all of those objects, so this branch owns the concept. Descending to complete its intent."
+      }
+    },
+    {
+      "index": 14,
+      "kind": "reject",
+      "message": "Depth 2: testing Middle_East. Every object in {Air_Canada, Austrian_Airlines} has Middle_East, so the extent does not shrink. Middle_East joins this concept's intent as part of its closure; no new concept is created.",
+      "ops": [],
+      "focus": {
+        "nodes": [],
+        "addedEdges": [],
+        "removedEdges": []
+      },
+      "algo": {
+        "depth": 2,
+        "attribute": 4,
+        "candidateIntent": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "candidateExtent": [
+          0,
+          4
+        ],
+        "accepted": false,
+        "reason": "Every object in {Air_Canada, Austrian_Airlines} has Middle_East, so the extent does not shrink. Middle_East joins this concept's intent as part of its closure; no new concept is created."
+      }
+    },
+    {
+      "index": 15,
+      "kind": "candidate",
+      "message": "Depth 2: trying Africa. Africa shrinks the extent to {Austrian_Airlines}, and no earlier attribute outside the intent holds for all of those objects, so this branch owns the concept. Descending to complete its intent.",
+      "ops": [],
+      "focus": {
+        "nodes": [],
+        "addedEdges": [],
+        "removedEdges": []
+      },
+      "algo": {
+        "depth": 2,
+        "attribute": 5,
+        "candidateIntent": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "candidateExtent": [
+          4
+        ],
+        "accepted": true,
+        "reason": "Africa shrinks the extent to {Austrian_Airlines}, and no earlier attribute outside the intent holds for all of those objects, so this branch owns the concept. Descending to complete its intent."
+      }
+    },
+    {
+      "index": 16,
+      "kind": "reject",
+      "message": "Depth 3: testing Mexico. Mexico shrinks the extent to {}, but the earlier attribute Latin_America also holds for every one of those objects. An earlier branch reaches this concept, so the candidate is skipped.",
+      "ops": [],
+      "focus": {
+        "nodes": [
+          1
+        ],
+        "addedEdges": [],
+        "removedEdges": []
+      },
+      "algo": {
+        "depth": 3,
+        "attribute": 6,
+        "candidateIntent": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "candidateExtent": [],
+        "accepted": false,
+        "reason": "Mexico shrinks the extent to {}, but the earlier attribute Latin_America also holds for every one of those objects. An earlier branch reaches this concept, so the candidate is skipped."
+      }
+    },
+    {
+      "index": 17,
+      "kind": "reject",
+      "message": "Depth 3: testing Carribean. Carribean shrinks the extent to {}, but the earlier attribute Latin_America also holds for every one of those objects. An earlier branch reaches this concept, so the candidate is skipped.",
+      "ops": [],
+      "focus": {
+        "nodes": [
+          1
+        ],
+        "addedEdges": [],
+        "removedEdges": []
+      },
+      "algo": {
+        "depth": 3,
+        "attribute": 7,
+        "candidateIntent": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          7
+        ],
+        "candidateExtent": [],
+        "accepted": false,
+        "reason": "Carribean shrinks the extent to {}, but the earlier attribute Latin_America also holds for every one of those objects. An earlier branch reaches this concept, so the candidate is skipped."
+      }
+    },
+    {
+      "index": 18,
+      "kind": "reject",
+      "message": "Depth 3: testing USA. Every object in {Austrian_Airlines} has USA, so the extent does not shrink. USA joins this concept's intent as part of its closure; no new concept is created.",
+      "ops": [],
+      "focus": {
+        "nodes": [],
+        "addedEdges": [],
+        "removedEdges": []
+      },
+      "algo": {
+        "depth": 3,
+        "attribute": 8,
+        "candidateIntent": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          8
+        ],
+        "candidateExtent": [
+          4
+        ],
+        "accepted": false,
+        "reason": "Every object in {Austrian_Airlines} has USA, so the extent does not shrink. USA joins this concept's intent as part of its closure; no new concept is created."
+      }
+    },
+    {
+      "index": 19,
+      "kind": "concept_found",
+      "message": "Concept #3 found — extent {Austrian_Airlines}, intent {Europe, Canada, Asia_Pacific, Middle_East, Africa, USA}. Inserted below #0. Inserted above #1.",
+      "ops": [
+        {
+          "op": "add_node",
+          "id": 3,
+          "extent": [
+            4
+          ],
+          "intent": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            8
+          ]
+        },
+        {
+          "op": "add_edge",
+          "source": 0,
+          "target": 3
+        },
+        {
+          "op": "add_edge",
+          "source": 3,
+          "target": 1
+        }
+      ],
+      "focus": {
+        "nodes": [
+          3
+        ],
+        "addedEdges": [
+          [
+            0,
+            3
+          ],
+          [
+            3,
+            1
+          ]
+        ],
+        "removedEdges": []
+      }
+    },
+    {
+      "index": 20,
+      "kind": "reject",
+      "message": "Depth 2: testing Mexico. Mexico shrinks the extent to {Air_Canada}, but the earlier attribute Latin_America also holds for every one of those objects. An earlier branch reaches this concept, so the candidate is skipped.",
+      "ops": [],
+      "focus": {
+        "nodes": [
+          2
+        ],
+        "addedEdges": [],
+        "removedEdges": []
+      },
+      "algo": {
+        "depth": 2,
+        "attribute": 6,
+        "candidateIntent": [
+          1,
+          2,
+          3,
+          4,
+          6
+        ],
+        "candidateExtent": [
+          0
+        ],
+        "accepted": false,
+        "reason": "Mexico shrinks the extent to {Air_Canada}, but the earlier attribute Latin_America also holds for every one of those objects. An earlier branch reaches this concept, so the candidate is skipped."
+      }
+    },
+    {
+      "index": 21,
+      "kind": "reject",
+      "message": "Depth 2: testing Carribean. Carribean shrinks the extent to {Air_Canada}, but the earlier attribute Latin_America also holds for every one of those objects. An earlier branch reaches this concept, so the candidate is skipped.",
+      "ops": [],
+      "focus": {
+        "nodes": [
+          2
+        ],
+        "addedEdges": [],
+        "removedEdges": []
+      },
+      "algo": {
+        "depth": 2,
+        "attribute": 7,
+        "candidateIntent": [
+          1,
+          2,
+          3,
+          4,
+          7
+        ],
+        "candidateExtent": [
+          0
+        ],
+        "accepted": false,
+        "reason": "Carribean shrinks the extent to {Air_Canada}, but the earlier attribute Latin_America also holds for every one of those objects. An earlier branch reaches this concept, so the candidate is skipped."
+      }
+    },
+    {
+      "index": 22,
+      "kind": "reject",
+      "message": "Depth 2: testing USA. Every object in {Air_Canada, Austrian_Airlines} has USA, so the extent does not shrink. USA joins this concept's intent as part of its closure; no new concept is created.",
+      "ops": [],
+      "focus": {
+        "nodes": [],
+        "addedEdges": [],
+        "removedEdges": []
+      },
+      "algo": {
+        "depth": 2,
+        "attribute": 8,
+        "candidateIntent": [
+          1,
+          2,
+          3,
+          4,
+          8
+        ],
+        "candidateExtent": [
+          0,
+          4
+        ],
+        "accepted": false,
+        "reason": "Every object in {Air_Canada, Austrian_Airlines} has USA, so the extent does not shrink. USA joins this concept's intent as part of its closure; no new concept is created."
+      }
+    },
+    {
+      "index": 23,
+      "kind": "concept_found",
+      "message": "Concept #4 found — extent {Air_Canada, Austrian_Airlines}, intent {Europe, Canada, Asia_Pacific, Middle_East, USA}. Inserted below #0. Inserted above #2 and #3. Edge #0→#2 replaced because #4 lies between them. Edge #0→#3 replaced because #4 lies between them.",
+      "ops": [
+        {
+          "op": "add_node",
+          "id": 4,
+          "extent": [
+            0,
+            4
+          ],
+          "intent": [
+            1,
+            2,
+            3,
+            4,
+            8
+          ]
+        },
+        {
+          "op": "remove_edge",
+          "source": 0,
+          "target": 2
+        },
+        {
+          "op": "remove_edge",
+          "source": 0,
+          "target": 3
+        },
+        {
+          "op": "add_edge",
+          "source": 0,
+          "target": 4
+        },
+        {
+          "op": "add_edge",
+          "source": 4,
+          "target": 2
+        },
+        {
+          "op": "add_edge",
+          "source": 4,
+          "target": 3
+        }
+      ],
+      "focus": {
+        "nodes": [
+          4
+        ],
+        "addedEdges": [
+          [
+            0,
+            4
+          ],
+          [
+            4,
+            2
+          ],
+          [
+            4,
+            3
+          ]
+        ],
+        "removedEdges": [
+          [
+            0,
+            2
+          ],
+          [
+            0,
+            3
+          ]
+        ]
+      }
+    },
+    {
+      "index": 24,
+      "kind": "reject",
+      "message": "Depth 1: testing Middle_East. Middle_East shrinks the extent to {Air_Canada, Austrian_Airlines}, but the earlier attribute Canada also holds for every one of those objects. An earlier branch reaches this concept, so the candidate is skipped.",
+      "ops": [],
+      "focus": {
+        "nodes": [
+          4
+        ],
+        "addedEdges": [],
+        "removedEdges": []
+      },
+      "algo": {
+        "depth": 1,
+        "attribute": 4,
+        "candidateIntent": [
+          1,
+          3,
+          4
+        ],
+        "candidateExtent": [
+          0,
+          4
+        ],
+        "accepted": false,
+        "reason": "Middle_East shrinks the extent to {Air_Canada, Austrian_Airlines}, but the earlier attribute Canada also holds for every one of those objects. An earlier branch reaches this concept, so the candidate is skipped."
+      }
+    },
+    {
+      "index": 25,
+      "kind": "reject",
+      "message": "Depth 1: testing Africa. Africa shrinks the extent to {Austrian_Airlines}, but the earlier attribute Canada also holds for every one of those objects. An earlier branch reaches this concept, so the candidate is skipped.",
+      "ops": [],
+      "focus": {
+        "nodes": [
+          3
+        ],
+        "addedEdges": [],
+        "removedEdges": []
+      },
+      "algo": {
+        "depth": 1,
+        "attribute": 5,
+        "candidateIntent": [
+          1,
+          3,
+          5
+        ],
+        "candidateExtent": [
+          4
+        ],
+        "accepted": false,
+        "reason": "Africa shrinks the extent to {Austrian_Airlines}, but the earlier attribute Canada also holds for every one of those objects. An earlier branch reaches this concept, so the candidate is skipped."
+      }
+    },
+    {
+      "index": 26,
+      "kind": "reject",
+      "message": "Depth 1: testing Mexico. Mexico shrinks the extent to {Air_Canada}, but the earlier attribute Latin_America also holds for every one of those objects. An earlier branch reaches this concept, so the candidate is skipped.",
+      "ops": [],
+      "focus": {
+        "nodes": [
+          2
+        ],
+        "addedEdges": [],
+        "removedEdges": []
+      },
+      "algo": {
+        "depth": 1,
+        "attribute": 6,
+        "candidateIntent": [
+          1,
+          3,
+          6
+        ],
+        "candidateExtent": [
+          0
+        ],
+        "accepted": false,
+        "reason": "Mexico shrinks the extent to {Air_Canada}, but the earlier attribute Latin_America also holds for every one of those objects. An earlier branch reaches this concept, so the candidate is skipped."
+      }
+    },
+    {
+      "index": 27,
+      "kind": "reject",
+      "message": "Depth 1: testing Carribean. Carribean shrinks the extent to {Air_Canada}, but the earlier attribute Latin_America also holds for every one of those objects. An earlier branch reaches this concept, so the candidate is skipped.",
+      "ops": [],
+      "focus": {
+        "nodes": [
+          2
+        ],
+        "addedEdges": [],
+        "removedEdges": []
+      },
+      "algo": {
+        "depth": 1,
+        "attribute": 7,
+        "candidateIntent": [
+          1,
+          3,
+          7
+        ],
+        "candidateExtent": [
+          0
+        ],
+        "accepted": false,
+        "reason": "Carribean shrinks the extent to {Air_Canada}, but the earlier attribute Latin_America also holds for every one of those objects. An earlier branch reaches this concept, so the candidate is skipped."
+      }
+    },
+    {
+      "index": 28,
+      "kind": "reject",
+      "message": "Depth 1: testing USA. Every object in {Air_Canada, Air_New_Zealand, Nippon_Airways, Austrian_Airlines} has USA, so the extent does not shrink. USA joins this concept's intent as part of its closure; no new concept is created.",
+      "ops": [],
+      "focus": {
+        "nodes": [],
+        "addedEdges": [],
+        "removedEdges": []
+      },
+      "algo": {
+        "depth": 1,
+        "attribute": 8,
+        "candidateIntent": [
+          1,
+          3,
+          8
+        ],
+        "candidateExtent": [
+          0,
+          1,
+          2,
+          4
+        ],
+        "accepted": false,
+        "reason": "Every object in {Air_Canada, Air_New_Zealand, Nippon_Airways, Austrian_Airlines} has USA, so the extent does not shrink. USA joins this concept's intent as part of its closure; no new concept is created."
+      }
+    },
+    {
+      "index": 29,
+      "kind": "concept_found",
+      "message": "Concept #5 found — extent {Air_Canada, Air_New_Zealand, Nippon_Airways, Austrian_Airlines}, intent {Europe, Asia_Pacific, USA}. Inserted below #0. Inserted above #4. Edge #0→#4 replaced because #5 lies between them.",
+      "ops": [
+        {
+          "op": "add_node",
+          "id": 5,
+          "extent": [
+            0,
+            1,
+            2,
+            4
+          ],
+          "intent": [
+            1,
+            3,
+            8
+          ]
+        },
+        {
+          "op": "remove_edge",
+          "source": 0,
+          "target": 4
+        },
+        {
+          "op": "add_edge",
+          "source": 0,
+          "target": 5
+        },
+        {
+          "op": "add_edge",
+          "source": 5,
+          "target": 4
+        }
+      ],
+      "focus": {
+        "nodes": [
+          5
+        ],
+        "addedEdges": [
+          [
+            0,
+            5
+          ],
+          [
+            5,
+            4
+          ]
+        ],
+        "removedEdges": [
+          [
+            0,
+            4
+          ]
+        ]
+      }
+    },
+    {
+      "index": 30,
+      "kind": "reject",
+      "message": "testing Canada. Canada shrinks the extent to {Air_Canada, Austrian_Airlines}, but the earlier attribute Europe also holds for every one of those objects. An earlier branch reaches this concept, so the candidate is skipped.",
+      "ops": [],
+      "focus": {
+        "nodes": [
+          4
+        ],
+        "addedEdges": [],
+        "removedEdges": []
+      },
+      "algo": {
+        "depth": 0,
+        "attribute": 2,
+        "candidateIntent": [
+          2,
+          3
+        ],
+        "candidateExtent": [
+          0,
+          4
+        ],
+        "accepted": false,
+        "reason": "Canada shrinks the extent to {Air_Canada, Austrian_Airlines}, but the earlier attribute Europe also holds for every one of those objects. An earlier branch reaches this concept, so the candidate is skipped."
+      }
+    },
+    {
+      "index": 31,
+      "kind": "reject",
+      "message": "testing Middle_East. Middle_East shrinks the extent to {Air_Canada, Austrian_Airlines}, but the earlier attribute Europe also holds for every one of those objects. An earlier branch reaches this concept, so the candidate is skipped.",
+      "ops": [],
+      "focus": {
+        "nodes": [
+          4
+        ],
+        "addedEdges": [],
+        "removedEdges": []
+      },
+      "algo": {
+        "depth": 0,
+        "attribute": 4,
+        "candidateIntent": [
+          3,
+          4
+        ],
+        "candidateExtent": [
+          0,
+          4
+        ],
+        "accepted": false,
+        "reason": "Middle_East shrinks the extent to {Air_Canada, Austrian_Airlines}, but the earlier attribute Europe also holds for every one of those objects. An earlier branch reaches this concept, so the candidate is skipped."
+      }
+    },
+    {
+      "index": 32,
+      "kind": "reject",
+      "message": "testing Africa. Africa shrinks the extent to {Austrian_Airlines}, but the earlier attribute Europe also holds for every one of those objects. An earlier branch reaches this concept, so the candidate is skipped.",
+      "ops": [],
+      "focus": {
+        "nodes": [
+          3
+        ],
+        "addedEdges": [],
+        "removedEdges": []
+      },
+      "algo": {
+        "depth": 0,
+        "attribute": 5,
+        "candidateIntent": [
+          3,
+          5
+        ],
+        "candidateExtent": [
+          4
+        ],
+        "accepted": false,
+        "reason": "Africa shrinks the extent to {Austrian_Airlines}, but the earlier attribute Europe also holds for every one of those objects. An earlier branch reaches this concept, so the candidate is skipped."
+      }
+    },
+    {
+      "index": 33,
+      "kind": "reject",
+      "message": "testing Mexico. Mexico shrinks the extent to {Air_Canada}, but the earlier attribute Latin_America also holds for every one of those objects. An earlier branch reaches this concept, so the candidate is skipped.",
+      "ops": [],
+      "focus": {
+        "nodes": [
+          2
+        ],
+        "addedEdges": [],
+        "removedEdges": []
+      },
+      "algo": {
+        "depth": 0,
+        "attribute": 6,
+        "candidateIntent": [
+          3,
+          6
+        ],
+        "candidateExtent": [
+          0
+        ],
+        "accepted": false,
+        "reason": "Mexico shrinks the extent to {Air_Canada}, but the earlier attribute Latin_America also holds for every one of those objects. An earlier branch reaches this concept, so the candidate is skipped."
+      }
+    },
+    {
+      "index": 34,
+      "kind": "reject",
+      "message": "testing Carribean. Carribean shrinks the extent to {Air_Canada}, but the earlier attribute Latin_America also holds for every one of those objects. An earlier branch reaches this concept, so the candidate is skipped.",
+      "ops": [],
+      "focus": {
+        "nodes": [
+          2
+        ],
+        "addedEdges": [],
+        "removedEdges": []
+      },
+      "algo": {
+        "depth": 0,
+        "attribute": 7,
+        "candidateIntent": [
+          3,
+          7
+        ],
+        "candidateExtent": [
+          0
+        ],
+        "accepted": false,
+        "reason": "Carribean shrinks the extent to {Air_Canada}, but the earlier attribute Latin_America also holds for every one of those objects. An earlier branch reaches this concept, so the candidate is skipped."
+      }
+    },
+    {
+      "index": 35,
+      "kind": "reject",
+      "message": "testing USA. USA shrinks the extent to {Air_Canada, Air_New_Zealand, Nippon_Airways, Austrian_Airlines}, but the earlier attribute Europe also holds for every one of those objects. An earlier branch reaches this concept, so the candidate is skipped.",
+      "ops": [],
+      "focus": {
+        "nodes": [
+          5
+        ],
+        "addedEdges": [],
+        "removedEdges": []
+      },
+      "algo": {
+        "depth": 0,
+        "attribute": 8,
+        "candidateIntent": [
+          3,
+          8
+        ],
+        "candidateExtent": [
+          0,
+          1,
+          2,
+          4
+        ],
+        "accepted": false,
+        "reason": "USA shrinks the extent to {Air_Canada, Air_New_Zealand, Nippon_Airways, Austrian_Airlines}, but the earlier attribute Europe also holds for every one of those objects. An earlier branch reaches this concept, so the candidate is skipped."
+      }
+    },
+    {
+      "index": 36,
+      "kind": "done",
+      "message": "Done: 6 concepts, 6 edges.",
+      "ops": [],
+      "focus": {
+        "nodes": [],
+        "addedEdges": [],
+        "removedEdges": []
+      }
+    }
+  ],
+  "layout": [
+    [
+      0.5,
+      0.0
+    ],
+    [
+      0.5,
+      1.0
+    ],
+    [
+      1.0,
+      0.75
+    ],
+    [
+      0.0,
+      0.75
+    ],
+    [
+      0.5,
+      0.5
+    ],
+    [
+      0.5,
+      0.25
+    ]
+  ]
+}

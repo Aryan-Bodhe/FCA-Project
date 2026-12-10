@@ -42,6 +42,10 @@ extend-exclude = [
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]
 
+[tool.ruff.lint.isort]
+# `backend/` is on sys.path rather than installed, so these look third-party.
+known-first-party = ["algorithms", "models", "graphing", "tracing", "api", "helpers", "reference"]
+
 [tool.ruff.lint.per-file-ignores]
 # Reflexivity of the concept order is the point of these assertions.
 "backend/tests/test_concept_order.py" = ["PLR0124"]

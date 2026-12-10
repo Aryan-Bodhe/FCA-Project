@@ -12,6 +12,7 @@ import itertools
 import random
 
 import pytest
+
 from algorithms import CloseByOne, InClose, NextClosure
 from helpers import context_from_matrix, index_concepts, load_context
 from tracing.events import CandidateEvent, ConceptEvent

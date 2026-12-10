@@ -6,6 +6,7 @@ import random
 
 import networkx as nx
 import pytest
+
 from algorithms import CloseByOne, InClose, NextClosure
 from helpers import index_concepts, load_context
 from reference import hasse_reference
