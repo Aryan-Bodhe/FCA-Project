@@ -15,6 +15,7 @@ import type { NodeId, Trace } from "../api/types";
 import { edgeKey, parseEdgeKey } from "../api/types";
 import type { GraphState } from "../stepping/stateAt";
 import type { NodeDisplay } from "../state/store";
+import { exportJson, exportName, exportPng, exportSvg } from "./exportImage";
 import { ancestors, buildAdjacency, descendants, reducedLabels } from "./graph";
 
 /** Internal drawing space; the SVG scales it to whatever room it has. */
@@ -200,6 +201,7 @@ export function LatticeCanvas({
   }
 
   const dim = (id: NodeId) => related !== null && !related.has(id);
+  const saveAs = exportName(trace.meta.dataset, trace.meta.algorithm, stepIndex);
 
   return (
     <>
@@ -341,6 +343,25 @@ export function LatticeCanvas({
         </button>
         <button onClick={() => setView(IDENTITY)} title="Reset the view">
           Fit
+        </button>
+        <span className="tool-sep" aria-hidden="true" />
+        <button
+          onClick={() => svgRef.current && exportSvg(svgRef.current, saveAs)}
+          title="Save the diagram as it looks now, as SVG"
+        >
+          SVG
+        </button>
+        <button
+          onClick={() => svgRef.current && void exportPng(svgRef.current, saveAs)}
+          title="Save the diagram as it looks now, as PNG"
+        >
+          PNG
+        </button>
+        <button
+          onClick={() => exportJson(trace, saveAs)}
+          title="Save the whole trace, every step of it, as JSON"
+        >
+          Trace
         </button>
       </div>
     </>

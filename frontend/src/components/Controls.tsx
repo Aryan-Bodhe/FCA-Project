@@ -15,7 +15,8 @@ interface Props {
 }
 
 export function Controls({ trace, conceptStepIndices }: Props) {
-  const { stepIndex, stepCount, playing, speedMs } = useAppState();
+  const { stepIndex, playing, speedMs } = useAppState();
+  const stepCount = trace.meta.stepCount;
   const dispatch = useDispatch();
 
   const last = Math.max(stepCount - 1, 0);
@@ -41,7 +42,7 @@ export function Controls({ trace, conceptStepIndices }: Props) {
         </button>
         <button
           className="icon"
-          onClick={() => dispatch({ type: "step", delta: -1 })}
+          onClick={() => dispatch({ type: "step", delta: -1, stepCount })}
           disabled={atStart}
           title="Previous step (Left arrow)"
           aria-label="Previous step"
@@ -50,7 +51,7 @@ export function Controls({ trace, conceptStepIndices }: Props) {
         </button>
         <button
           className="primary icon"
-          onClick={() => dispatch({ type: "setPlaying", playing: !playing })}
+          onClick={() => dispatch({ type: "setPlaying", playing: !playing, stepCount })}
           title={playing ? "Pause (Space)" : "Play (Space)"}
           aria-label={playing ? "Pause" : "Play"}
         >
@@ -58,7 +59,7 @@ export function Controls({ trace, conceptStepIndices }: Props) {
         </button>
         <button
           className="icon"
-          onClick={() => dispatch({ type: "step", delta: 1 })}
+          onClick={() => dispatch({ type: "step", delta: 1, stepCount })}
           disabled={atEnd}
           title="Next step (Right arrow)"
           aria-label="Next step"
@@ -67,7 +68,7 @@ export function Controls({ trace, conceptStepIndices }: Props) {
         </button>
         <button
           className="icon"
-          onClick={() => dispatch({ type: "last" })}
+          onClick={() => dispatch({ type: "last", stepCount })}
           disabled={atEnd}
           title="Last step (End)"
           aria-label="Last step"
@@ -88,7 +89,7 @@ export function Controls({ trace, conceptStepIndices }: Props) {
             ◀ Concept
           </button>
           <button
-            onClick={() => dispatch({ type: "nextConcept", indices: conceptStepIndices })}
+            onClick={() => dispatch({ type: "nextConcept", indices: conceptStepIndices, stepCount })}
             disabled={atEnd}
             title="Skip the candidate tests and jump to the next concept"
           >
@@ -103,7 +104,7 @@ export function Controls({ trace, conceptStepIndices }: Props) {
           min={0}
           max={last}
           value={stepIndex}
-          onChange={(event) => dispatch({ type: "goTo", index: Number(event.target.value) })}
+          onChange={(event) => dispatch({ type: "goTo", index: Number(event.target.value), stepCount })}
           aria-label={`Step ${stepIndex} of ${last}`}
           aria-valuetext={trace.steps[stepIndex]?.message}
         />

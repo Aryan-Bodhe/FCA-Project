@@ -6,37 +6,48 @@ const ATTRS = ["a", "b", "c"];
 const withState = (patch: Partial<AppState>): AppState => ({ ...initialState, ...patch });
 
 describe("navigation", () => {
-  const loaded = withState({ stepCount: 8, stepIndex: 3 });
+  // The trace's length travels with the action rather than living in the
+  // store, so the reducer cannot be out of step with the trace on screen.
+  const stepCount = 8;
+  const loaded = withState({ stepIndex: 3 });
 
   it("clamps at both ends", () => {
-    expect(reducer(loaded, { type: "step", delta: -99 }).stepIndex).toBe(0);
-    expect(reducer(loaded, { type: "step", delta: 99 }).stepIndex).toBe(7);
-    expect(reducer(loaded, { type: "goTo", index: 100 }).stepIndex).toBe(7);
-    expect(reducer(loaded, { type: "goTo", index: -5 }).stepIndex).toBe(0);
+    expect(reducer(loaded, { type: "step", delta: -99, stepCount }).stepIndex).toBe(0);
+    expect(reducer(loaded, { type: "step", delta: 99, stepCount }).stepIndex).toBe(7);
+    expect(reducer(loaded, { type: "goTo", index: 100, stepCount }).stepIndex).toBe(7);
+    expect(reducer(loaded, { type: "goTo", index: -5, stepCount }).stepIndex).toBe(0);
   });
 
   it("first and last stop playback", () => {
     const playing = withState({ ...loaded, playing: true });
     expect(reducer(playing, { type: "first" })).toMatchObject({ stepIndex: 0, playing: false });
-    expect(reducer(playing, { type: "last" })).toMatchObject({ stepIndex: 7, playing: false });
+    expect(reducer(playing, { type: "last", stepCount })).toMatchObject({
+      stepIndex: 7,
+      playing: false,
+    });
   });
 
   it("replaying from the end rewinds first", () => {
-    const atEnd = withState({ stepCount: 8, stepIndex: 7 });
-    expect(reducer(atEnd, { type: "setPlaying", playing: true }).stepIndex).toBe(0);
+    const atEnd = withState({ stepIndex: 7 });
+    expect(reducer(atEnd, { type: "setPlaying", playing: true, stepCount }).stepIndex).toBe(0);
   });
 
-  it("keeps the position when a new trace is at least as long", () => {
-    expect(reducer(loaded, { type: "traceLoaded", stepCount: 20 }).stepIndex).toBe(3);
-    expect(reducer(loaded, { type: "traceLoaded", stepCount: 2 }).stepIndex).toBe(1);
+  it("navigates correctly the instant a trace arrives", () => {
+    // The regression this guards: stepCount used to be copied into the store
+    // by an effect, so between a trace appearing and that effect running the
+    // bound was 0 -- Last went to step 0 and every button was disabled.
+    const fresh = withState({ stepIndex: 0 });
+    expect(reducer(fresh, { type: "last", stepCount: 8 }).stepIndex).toBe(7);
+    expect(reducer(fresh, { type: "step", delta: 1, stepCount: 8 }).stepIndex).toBe(1);
   });
 
   it("skips to the next and previous concept step", () => {
     const indices = [1, 5, 9];
-    expect(reducer(withState({ stepCount: 12, stepIndex: 3 }), { type: "nextConcept", indices }).stepIndex).toBe(5);
-    expect(reducer(withState({ stepCount: 12, stepIndex: 9 }), { type: "nextConcept", indices }).stepIndex).toBe(11);
-    expect(reducer(withState({ stepCount: 12, stepIndex: 6 }), { type: "previousConcept", indices }).stepIndex).toBe(5);
-    expect(reducer(withState({ stepCount: 12, stepIndex: 1 }), { type: "previousConcept", indices }).stepIndex).toBe(0);
+    const at = (stepIndex: number) => withState({ stepIndex });
+    expect(reducer(at(3), { type: "nextConcept", indices, stepCount: 12 }).stepIndex).toBe(5);
+    expect(reducer(at(9), { type: "nextConcept", indices, stepCount: 12 }).stepIndex).toBe(11);
+    expect(reducer(at(6), { type: "previousConcept", indices }).stepIndex).toBe(5);
+    expect(reducer(at(1), { type: "previousConcept", indices }).stepIndex).toBe(0);
   });
 });
 
@@ -63,7 +74,7 @@ describe("selection", () => {
   });
 
   it("changing the selection rewinds, because the lattice is different", () => {
-    const viewing = withState({ stepCount: 9, stepIndex: 5, pinnedNode: 2, playing: true });
+    const viewing = withState({ stepIndex: 5, pinnedNode: 2, playing: true });
     const next = reducer(viewing, { type: "toggleAttribute", label: "b", all: ATTRS });
     expect(next).toMatchObject({ stepIndex: 0, pinnedNode: null, playing: false });
   });
@@ -102,7 +113,7 @@ describe("switching what is drawn", () => {
   });
 
   it("changing layout mode does not rewind", () => {
-    const busy = withState({ stepCount: 9, stepIndex: 6 });
+    const busy = withState({ stepIndex: 6 });
     expect(reducer(busy, { type: "setLayoutMode", layoutMode: "layered" }).stepIndex).toBe(6);
   });
 });

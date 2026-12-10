@@ -57,17 +57,12 @@ export default function App() {
 
   const trace = useQuery(`trace:${JSON.stringify(traceParams)}`, () => api.trace(traceParams));
 
-  // Tell the store how long the trace is, so navigation can clamp.
-  //
-  // This is dispatched during render, not from an effect, on purpose. An effect
-  // runs after the browser has already painted, which left one frame where the
-  // trace was on screen but the store still said stepCount === 0 -- so every
-  // transport button was disabled and Last did nothing. React re-runs the
-  // render immediately with the new state, before paint, so the window is gone.
+  // How far navigation may go comes straight from the trace. It used to be
+  // copied into the store, which gave two sources of truth: for a moment after
+  // a trace arrived the copy was still 0, and in that window the whole
+  // transport was disabled and Last silently did nothing. The actions that
+  // move the step index now carry the bound instead.
   const stepCount = trace.data?.meta.stepCount ?? 0;
-  if (stepCount && stepCount !== state.stepCount) {
-    dispatch({ type: "traceLoaded", stepCount });
-  }
 
   const stepper = useMemo(
     () => (trace.data ? createStepper(trace.data) : undefined),
@@ -84,11 +79,11 @@ export default function App() {
   useEffect(() => {
     if (!state.playing || !stepCount) return;
     if (state.stepIndex >= stepCount - 1) {
-      dispatch({ type: "setPlaying", playing: false });
+      dispatch({ type: "setPlaying", playing: false, stepCount });
       return;
     }
     const timer = setTimeout(
-      () => dispatch({ type: "step", delta: 1 }),
+      () => dispatch({ type: "step", delta: 1, stepCount }),
       state.speedMs,
     );
     return () => clearTimeout(timer);
@@ -105,19 +100,19 @@ export default function App() {
 
       switch (event.key) {
         case "ArrowRight":
-          dispatch({ type: "step", delta: 1 });
+          dispatch({ type: "step", delta: 1, stepCount });
           break;
         case "ArrowLeft":
-          dispatch({ type: "step", delta: -1 });
+          dispatch({ type: "step", delta: -1, stepCount });
           break;
         case "Home":
           dispatch({ type: "first" });
           break;
         case "End":
-          dispatch({ type: "last" });
+          dispatch({ type: "last", stepCount });
           break;
         case " ":
-          dispatch({ type: "setPlaying", playing: !state.playing });
+          dispatch({ type: "setPlaying", playing: !state.playing, stepCount });
           break;
         case "Escape":
           dispatch({ type: "pin", node: null });
@@ -130,7 +125,7 @@ export default function App() {
 
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [dispatch, state.playing]);
+  }, [dispatch, state.playing, stepCount]);
 
   // ------------------------------------------------------- shareable URL
 

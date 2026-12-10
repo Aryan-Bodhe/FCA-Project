@@ -32,7 +32,6 @@ export interface AppState {
   minSupport: number;
 
   stepIndex: number;
-  stepCount: number;
   playing: boolean;
   speedMs: number;
 
@@ -51,7 +50,6 @@ export const initialState: AppState = {
   selectedAttributes: null,
   minSupport: 0,
   stepIndex: 0,
-  stepCount: 0,
   playing: false,
   speedMs: 700,
   nodeDisplay: "hover",
@@ -70,14 +68,18 @@ export type Action =
   | { type: "setAttributes"; labels: string[] | null }
   | { type: "setObjects"; labels: string[] | null }
   | { type: "setMinSupport"; value: number }
-  | { type: "traceLoaded"; stepCount: number }
-  | { type: "goTo"; index: number }
-  | { type: "step"; delta: number }
+  // How far the step index may go is a property of the trace, not of this
+  // store, so the actions that move it carry the bound with them. Keeping a
+  // copy of stepCount in the store instead meant two sources of truth, and the
+  // moment after a trace arrived -- when the copy was still 0 -- the transport
+  // was dead: every button disabled, Last a no-op. See App.tsx.
+  | { type: "goTo"; index: number; stepCount: number }
+  | { type: "step"; delta: number; stepCount: number }
   | { type: "first" }
-  | { type: "last" }
-  | { type: "nextConcept"; indices: number[] }
+  | { type: "last"; stepCount: number }
+  | { type: "nextConcept"; indices: number[]; stepCount: number }
   | { type: "previousConcept"; indices: number[] }
-  | { type: "setPlaying"; playing: boolean }
+  | { type: "setPlaying"; playing: boolean; stepCount: number }
   | { type: "setSpeed"; speedMs: number }
   | { type: "setNodeDisplay"; display: NodeDisplay }
   | { type: "pin"; node: NodeId | null }
@@ -88,7 +90,6 @@ export type Action =
 /** Changing what is being drawn invalidates where we are in the drawing. */
 const resetView = {
   stepIndex: 0,
-  stepCount: 0,
   playing: false,
   pinnedNode: null,
   hoveredNode: null,
@@ -152,28 +153,21 @@ export function reducer(state: AppState, action: Action): AppState {
     case "setMinSupport":
       return { ...state, ...resetView, minSupport: Math.max(0, action.value) };
 
-    case "traceLoaded":
-      return {
-        ...state,
-        stepCount: action.stepCount,
-        stepIndex: clamp(state.stepIndex, action.stepCount - 1),
-      };
-
     case "goTo":
-      return { ...state, stepIndex: clamp(action.index, state.stepCount - 1) };
+      return { ...state, stepIndex: clamp(action.index, action.stepCount - 1) };
 
     case "step":
-      return { ...state, stepIndex: clamp(state.stepIndex + action.delta, state.stepCount - 1) };
+      return { ...state, stepIndex: clamp(state.stepIndex + action.delta, action.stepCount - 1) };
 
     case "first":
       return { ...state, stepIndex: 0, playing: false };
 
     case "last":
-      return { ...state, stepIndex: Math.max(state.stepCount - 1, 0), playing: false };
+      return { ...state, stepIndex: Math.max(action.stepCount - 1, 0), playing: false };
 
     case "nextConcept": {
       const next = action.indices.find((index) => index > state.stepIndex);
-      return { ...state, stepIndex: next ?? Math.max(state.stepCount - 1, 0) };
+      return { ...state, stepIndex: next ?? Math.max(action.stepCount - 1, 0) };
     }
 
     case "previousConcept": {
@@ -187,7 +181,7 @@ export function reducer(state: AppState, action: Action): AppState {
         ...state,
         playing: action.playing,
         stepIndex:
-          action.playing && state.stepIndex >= state.stepCount - 1 ? 0 : state.stepIndex,
+          action.playing && state.stepIndex >= action.stepCount - 1 ? 0 : state.stepIndex,
       };
 
     case "setSpeed":

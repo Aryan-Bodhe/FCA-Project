@@ -499,7 +499,15 @@ button.icon {
   top: 8px;
   right: 10px;
   display: flex;
+  align-items: center;
   gap: 5px;
+}
+
+.canvas-tools .tool-sep {
+  width: 1px;
+  height: 18px;
+  margin: 0 3px;
+  background: var(--border);
 }
 
 .empty {
