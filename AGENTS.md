@@ -397,7 +397,13 @@ draws circles and lines at coordinates the backend already computed.
   back out of `document.styleSheets` rather than duplicating them).
 - `src/components/`: `SourcePanel` (dataset, upload, sub-context, min support,
   live estimate), `Controls`, `Explanation`, `ConceptDetails`, `ContextTable`,
-  `Tooltip`.
+  `Tooltip`, `InfoNote`. `InfoNote` is the circled i in the left panel: it
+  opens on hover **and** focus, and its card is `position: fixed`, placed from
+  the marker's own rect. Both halves of that matter. It was a `<details>`
+  first, and expanding it reflowed the column, so the control you were reading
+  about moved out from under the pointer; and `.left` has `overflow-y: auto`,
+  which would clip an absolutely positioned card at the panel's edge. The
+  class is `info-note`, not `info`, because `.notice.info` already exists.
 - `src/styles.css`: one stylesheet driven by custom properties; light and dark
   are the same rules with a different variable set. The layout models a
   specimen on a lit stage, and four surfaces ordered by elevation do the work:
@@ -559,7 +565,7 @@ The frontend has its own suite:
 
 ```bash
 cd frontend
-npm test                 # 85 tests, Vitest
+npm test                 # 95 tests, Vitest
 npm run build            # tsc --noEmit && eslint src && vite build
 ```
 

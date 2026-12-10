@@ -447,51 +447,83 @@ button.icon {
   margin: 5px 0 0;
 }
 
-/* A circled i that opens a short note. The marker is hidden because the
-   summary itself is the button. */
-details.info {
-  display: inline-block;
+/*
+ * A circled i and the note it opens. The note is `fixed` and floats over
+ * everything, so opening one never reflows the column it sits in -- the
+ * control you are reading about stays exactly where it was.
+ */
+.info-note {
+  display: inline-flex;
   vertical-align: middle;
 }
 
-details.info > summary {
-  list-style: none;
+.info-note-marker {
   display: grid;
   place-items: center;
   width: 16px;
   height: 16px;
+  padding: 0;
   border-radius: 50%;
   border: 1px solid var(--border-strong);
+  background: transparent;
   color: var(--text-faint);
   font-size: 10.5px;
   font-weight: 700;
   font-style: italic;
+  font-family: inherit;
+  line-height: 1;
   cursor: help;
-  user-select: none;
 }
 
-details.info > summary::-webkit-details-marker {
-  display: none;
-}
-
-details.info > summary::after {
+.info-note-marker::after {
   content: "i";
 }
 
-details.info > summary:hover,
-details.info[open] > summary {
+.info-note-marker:hover,
+.info-note-marker[aria-expanded="true"] {
   border-color: var(--accent);
   color: var(--accent);
+  background: transparent;
 }
 
-details.info > .hint {
-  margin-top: 7px;
-  padding: 9px 10px;
-  background: var(--stage);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
+.info-note-card {
+  position: fixed;
+  z-index: 60;
+  width: 252px;
+  padding: 10px 12px;
+  background: var(--panel);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  pointer-events: none;
+}
+
+.info-note-card strong {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.info-note-card p {
+  margin: 0;
   font-size: 12px;
   line-height: 1.5;
+  color: var(--text-muted);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .info-note-card {
+    animation: info-in 110ms ease-out;
+  }
+}
+
+@keyframes info-in {
+  from {
+    opacity: 0;
+    transform: translateY(2px);
+  }
 }
 
 .label-row {

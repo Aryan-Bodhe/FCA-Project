@@ -173,7 +173,7 @@ or individually:
 python3 -m pytest                  # 623, from the repository root
 ruff check backend
 
-cd frontend && npm test            # 85, Vitest
+cd frontend && npm test            # 95, Vitest
 npm run build                      # tsc --noEmit && eslint && vite build
 ```
 
