@@ -17,7 +17,27 @@ CSV  ─▶  FormalContext  ─▶  algorithm.events()  ─▶  Trace (JSON)  �
 
 ## Running it
 
-Everything is served by one process once the frontend is built:
+```bash
+make run        # → http://localhost:8000
+```
+
+That is the whole thing: it creates the virtualenv, installs both sets of
+dependencies, builds the frontend and serves everything from one process. Run
+`make` on its own to see the rest.
+
+| | |
+|---|---|
+| `make run` | build the frontend, then serve it all on `:8000` |
+| `make dev` | backend and Vite together, both with hot reload |
+| `make test` | both test suites |
+| `make check` | lint and test everything |
+| `make regen` | rebuild `docs/openapi.json`, the TS types and the golden traces |
+| `make clean` | caches and `frontend/dist`; `clean-all` also drops `.venv` |
+
+`PORT` and `VITE_PORT` override the defaults (`make run PORT=9000`).
+
+<details>
+<summary>Without make</summary>
 
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
@@ -26,7 +46,6 @@ pip install pandas networkx "pydantic>=2" fastapi "uvicorn[standard]" pytest htt
 cd frontend && npm install && npm run build && cd ..
 
 uvicorn api.main:app --app-dir backend --port 8000
-# http://localhost:8000
 ```
 
 For frontend work, run Vite alongside it — it proxies `/api` to port 8000:
@@ -34,6 +53,7 @@ For frontend work, run Vite alongside it — it proxies `/api` to port 8000:
 ```bash
 cd frontend && npm run dev     # http://localhost:5173
 ```
+</details>
 
 Without a built `frontend/dist`, the backend still serves the API on its own.
 
@@ -142,6 +162,12 @@ Two things worth knowing before changing anything:
   both.
 
 ## Tests
+
+```bash
+make check        # everything: ruff, eslint, tsc, 623 pytest, 85 vitest
+```
+
+or individually:
 
 ```bash
 python3 -m pytest                  # 623, from the repository root

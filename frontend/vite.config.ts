@@ -18,5 +18,10 @@ export default defineConfig({
     globals: true,
     setupFiles: ["./src/test/setup.ts"],
     css: false,
+    // Comfortably above the 5 s waitFor timeout set in src/test/setup.ts.
+    // When the two are equal, a test that is merely slow dies with a bare
+    // "test timed out" instead of the waitFor reporting what it was waiting
+    // for -- which is a much worse thing to debug than a slow test.
+    testTimeout: 15000,
   },
 });

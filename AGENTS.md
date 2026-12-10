@@ -13,8 +13,8 @@ visualisation.
 - The repository is `Aryan-Bodhe/FCA-Project`.
 - A root `pyproject.toml` exists, but it only declares dependencies and
   tool config (pytest `testpaths`/`pythonpath`, ruff); it is **not** a package
-  definition. There is no `setup.py`, `requirements.txt`, lockfile, Makefile,
-  or CI configuration.
+  definition. There is no `setup.py`, `requirements.txt` or CI configuration.
+  There **is** a root `Makefile` (see below) and `frontend/package-lock.json`.
 - The code is not installed as a package. Imports assume `backend` is on
   `sys.path` (normally by running from `backend/` or setting
   `PYTHONPATH=backend`).
@@ -109,6 +109,17 @@ same-direction subset comparison.
 - [`.gitignore`](./.gitignore): ignores `temp/` and `testing/` by directory
   name. It does **not** currently ignore Python caches, notebook checkpoints,
   generated images, or other common build artifacts.
+- [`Makefile`](./Makefile): the entry point for running anything. Targets:
+  `install`, `run` (build + serve), `serve`, `dev` (backend + Vite), `build`,
+  `test`, `test-backend`, `test-frontend`, `lint`, `check`, `regen`, `clean`,
+  `clean-all`; `make` alone prints them. `PORT` and `VITE_PORT` are
+  overridable. Three things to know before editing it: `.ONESHELL:` is set, so
+  every `cd` must be wrapped in a subshell or it leaks into the following
+  lines; Python dependencies are read out of `pyproject.toml` with `tomllib`
+  rather than listed again, so that list stays the single source of truth; and
+  `dev` passes `FCA_API_URL` to Vite so a non-default `PORT` does not leave the
+  proxy pointing at `:8000`. It is a convenience wrapper -- every target maps
+  to a command documented in this file, and none of them is required.
 - [`app.py`](./app.py): empty root-level placeholder; no entry point.
 - [`cleanup.py`](./cleanup.py): standalone cleanup utility. It recursively
   walks from the repository root, skips `.git`, virtual environments, and
@@ -502,7 +513,7 @@ NetworkX and Pydantic; FastAPI and uvicorn for the API; matplotlib only for the
 old demo. NumPy, Graphviz, `fcapy` and `fca` are used only by
 experiments/prototypes.
 
-To run the whole thing:
+To run the whole thing, `make run` (or, by hand):
 
 ```bash
 cd frontend && npm install && npm run build && cd ..
