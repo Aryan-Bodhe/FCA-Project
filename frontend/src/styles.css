@@ -908,6 +908,88 @@ details.collapsible > summary:hover::after {
   font-weight: 600;
 }
 
+/* -------------------------------------------------------------------- cost */
+
+/*
+ * The algorithm comparison. Numbers are tabular so the columns line up as
+ * magnitudes -- the whole point of the table is that one row is an order
+ * smaller than another, and ragged digits hide that.
+ */
+table.cost {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+  margin-bottom: 4px;
+}
+
+table.cost th,
+table.cost td {
+  padding: 5px 6px;
+  text-align: left;
+  font-weight: 400;
+}
+
+table.cost thead th {
+  font-size: 11px;
+  color: var(--text-faint);
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 4px;
+}
+
+table.cost .number {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+table.cost tbody tr {
+  cursor: pointer;
+  border-bottom: 1px solid var(--border);
+}
+
+table.cost tbody tr:last-child {
+  border-bottom: 0;
+}
+
+table.cost tbody tr:hover {
+  background: var(--raised);
+}
+
+/* The algorithm currently being drawn, so the table reads against the canvas. */
+table.cost tbody tr.current {
+  background: var(--accent-soft);
+}
+
+table.cost tbody tr.current th button {
+  font-weight: 600;
+}
+
+/* The first row is the cheapest: the table is sorted by work. */
+table.cost tbody tr:first-child td:first-of-type {
+  color: var(--accepted);
+  font-weight: 600;
+}
+
+button.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--accent);
+  cursor: pointer;
+  text-align: left;
+}
+
+button.link:hover {
+  text-decoration: underline;
+}
+
+.cost-detail {
+  margin: 8px 0 2px;
+  padding: 9px 10px;
+  background: var(--raised);
+  border-radius: var(--radius-sm);
+}
+
 /* ---------------------------------------------------------------- controls */
 
 /*

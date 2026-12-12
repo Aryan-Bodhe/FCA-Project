@@ -7,10 +7,10 @@ from __future__ import annotations
 
 import pytest
 
-from algorithms import CloseByOne, InClose, NextClosure
+from algorithms import LCM, CloseByOne, InClose, NextClosure
 from helpers import canonical, load_context
 
-ALGORITHMS = [NextClosure, CloseByOne, InClose]
+ALGORITHMS = [NextClosure, CloseByOne, InClose, LCM]
 ALGORITHM_IDS = [a.__name__ for a in ALGORITHMS]
 DATASETS = [
     "fca_airlines",

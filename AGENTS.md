@@ -197,14 +197,33 @@ same-direction subset comparison.
   order), so `run()` now returns each concept's attributes in index order; the
   concept sets and discovery order are unchanged.
 
-All three implement `events(detail=False) -> Iterator[ConceptEvent]` as the
+- [`backend/algorithms/lcm.py`](./backend/algorithms/lcm.py): `LCM` (Uno,
+  Kiyomi & Arimura 2004). Its prefix-preserving closure extension test *is*
+  Close-by-One's canonicity test, so it builds the same tree and emits the same
+  concepts in the same order -- `test_metrics.py` pins that equality, and the
+  registry description says it out loud. What differs is the cost of a node:
+  `_closure_of` reads a whole intent off one sweep of an extent (occurrence
+  deliver) instead of deriving each attribute, and candidates are filtered out
+  of the current extent rather than closed from the whole object set (the
+  conditional database). That is worth ~6x the work of Close-by-One on the
+  40x20 benchmark. Do not "simplify" it back into calls to
+  `closure_with_extent`: that would delete the entire point of the file.
+- [`backend/algorithms/cost.py`](./backend/algorithms/cost.py): the `Cost`
+  tally every algorithm carries on `self.cost`. `cells` (relation lookups) and
+  `list_ops` (elements walked by set operations) sum to `work`, the one number
+  comparable across algorithms; `closures` counts *full* closures, which is why
+  In-Close reports 1. Counters must stay independent of `detail`, so never
+  charge explanation-building to them -- `closebyone.py` keeps the free
+  `intersection` for exactly that reason, and `test_metrics.py` checks it.
+
+All four implement `events(detail=False) -> Iterator[ConceptEvent]` as the
 single source of truth, with `run()` a thin wrapper that remaps to labels, so the
 trace and the plain concept stream cannot drift (pinned by
 `backend/tests/test_events.py`). With `detail=True` they additionally emit a
 `CandidateEvent` per tested attribute, carrying an `outcome`
 (`accepted` / `rejected` / `absorbed`) and a plain-language `reason` using
-original labels. All three return labeled `FormalConcept` objects from `run()`, but
-their output order is algorithm-specific. Compare concept collections using
+original labels. All four return labeled `FormalConcept` objects from `run()`, but
+their output order is algorithm-specific (LCM's matches Close-by-One's exactly). Compare concept collections using
 canonical sets of `(frozenset(objects), frozenset(attributes))`, as shown in
 the research scripts, rather than comparing lists.
 
@@ -271,7 +290,17 @@ the research scripts, rather than comparing lists.
   appeared.
 - [`backend/tracing/registry.py`](./backend/tracing/registry.py): api id ->
   class, display name, description, `supports_detailed`. `get(id)` raises
-  `UnknownAlgorithm` (-> HTTP 404).
+  `UnknownAlgorithm` (-> HTTP 404). Adding an entry here is most of adding an
+  algorithm; the rest is `AlgorithmId` in `schema.py`, the explicit lists in
+  `backend/tests/`, and `ALGORITHM_IDS` in `frontend/src/urlState.ts` (which
+  fails to compile if it is forgotten).
+- [`backend/tracing/metrics.py`](./backend/tracing/metrics.py): `compare(context)`
+  benchmarks every registered algorithm and returns rows sorted by `work`,
+  cheapest first. Exact counters plus a best-of-n time and a `tracemalloc` peak
+  taken in a separate run, because tracing allocations halves the speed.
+  Nothing is capped mid-run -- a partial enumeration is not comparable between
+  algorithms, so a context over `BENCHMARK_MAX_CONCEPTS` (1000) raises
+  `TooLarge` and the route turns that into an answer rather than an error.
 - [`backend/tracing/messages.py`](./backend/tracing/messages.py): the sentence
   shown at each step, written with original labels and abbreviated past
   `LABEL_LIMIT` (8) entries.
@@ -339,7 +368,10 @@ the research scripts, rather than comparing lists.
 - [`backend/api/routes/`](./backend/api/routes/): `datasets.py`
   (`/datasets`, `/datasets/{id}`, `POST /contexts`, `/contexts/{id}`),
   `algorithms.py` (`/algorithms`), `trace.py` (`POST /estimate`,
-  `POST /trace`, both LRU-cached on a normalised request key).
+  `POST /trace`, `POST /metrics`, all LRU-cached on a normalised request key).
+  `/metrics` is a benchmark and takes about a second, so the UI only calls it
+  when asked. It ignores `minSupport` by design: that filter runs after
+  enumeration and cannot change how hard an algorithm worked.
 - [`backend/scripts/export_openapi.py`](./backend/scripts/export_openapi.py):
   writes the committed `docs/openapi.json`, which the frontend generates its
   TypeScript types from. `test_api.py` fails if it is stale.
@@ -410,7 +442,9 @@ draws circles and lines at coordinates the backend already computed.
   `highlight.test.ts` pins that equality over every golden trace.
 - `src/components/`: `SourcePanel` (dataset, upload, sub-context, min support,
   live estimate), `Controls`, `Explanation`, `ConceptDetails`, `ContextTable`,
-  `Tooltip`, `InfoNote`. `InfoNote` is the circled i in the left panel: it
+  `Tooltip`, `InfoNote`, `CostPanel`. `CostPanel` is the algorithm comparison
+  in the right-hand column; it fetches nothing until "measure" is clicked,
+  because the endpoint behind it is a benchmark. `InfoNote` is the circled i in the left panel: it
   opens on hover **and** focus, and its card is `position: fixed`, placed from
   the marker's own rect. Both halves of that matter. It was a `<details>`
   first, and expanding it reflowed the column, so the control you were reading
@@ -428,6 +462,10 @@ draws circles and lines at coordinates the backend already computed.
   labels -- thirteen shouting ALL-CAPS headings were the loudest problem the
   design pass fixed.
 - `src/urlState.ts`: query-string state, so a view is a shareable link.
+  `ALGORITHM_IDS` there must list every `AlgorithmId`; a type-level `Covers`
+  check breaks the build if it does not. An earlier hardcoded list fell behind
+  the API and silently dropped `lcm` from links, opening the wrong algorithm
+  with no error.
 - `eslint.config.js`: small on purpose. `tsc` catches most things; what it
   cannot catch is an incomplete hook dependency list, which has caused a real
   bug here. `react-hooks/exhaustive-deps` is an error and `npm run build` runs
@@ -497,6 +535,9 @@ historical value, but do not use them as the source of truth for the active
   `test_solar_dataset.py` (that CSV still follows from the measurements, the
   ordinal scales still nest, the attribute concepts still match the
   astronomy),
+  `test_metrics.py` (counters exact, reproducible and independent of
+  granularity; LCM searches exactly like Close-by-One and pays less; the
+  `work` ordering agrees with the clock on the 40x20 benchmark),
   `test_layout.py` (positions, separation, crossings),
   `test_generator.py` (traces, truncation, golden files),
   `test_api.py` (every route via `fastapi.testclient`, plus the static/SPA
@@ -582,7 +623,7 @@ Run the test suite from the repository root (no GUI required):
 
 ```bash
 source .venv/bin/activate
-python3 -m pytest        # 653 tests
+python3 -m pytest        # 862 tests
 ruff check backend       # the configured gate; `ruff format` is NOT used here,
                          # the repository has never been formatted with it
 ```
@@ -591,7 +632,7 @@ The frontend has its own suite:
 
 ```bash
 cd frontend
-npm test                 # 113 tests, Vitest
+npm test                 # 125 tests, Vitest
 npm run build            # tsc --noEmit && eslint src && vite build
 ```
 

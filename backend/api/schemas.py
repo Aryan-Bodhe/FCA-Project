@@ -87,6 +87,45 @@ class TraceRequest(Selection):
     max_steps: int | None = Field(default=None, ge=2)
 
 
+class MetricsRequest(Selection):
+    """Which context to benchmark.
+
+    `minSupport` is accepted (it comes from the same `Selection`) and ignored:
+    it filters concepts *after* enumeration, so it cannot change how hard the
+    algorithms worked to find them.
+    """
+
+
+class AlgorithmCost(CamelModel):
+    """One algorithm's bill for enumerating a context."""
+
+    algorithm: AlgorithmId
+    name: str
+    concepts: int
+    work: int
+    cells: int
+    list_ops: int
+    closures: int
+    candidates: int
+    rejected: int
+    absorbed: int
+    max_depth: int
+    milliseconds: float
+    peak_bytes: int
+    runs: int
+
+
+class MetricsResponse(CamelModel):
+    """The comparison, cheapest first, or a reason there isn't one."""
+
+    rows: list[AlgorithmCost]
+    object_count: int
+    attribute_count: int
+    too_large: bool = False
+    detail: str | None = None
+    benchmark_cap: int
+
+
 class Limits(CamelModel):
     """Everything the UI needs to show sensible bounds without guessing."""
 

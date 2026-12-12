@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from algorithms import CloseByOne, InClose, NextClosure
+from algorithms import LCM, CloseByOne, InClose, NextClosure
 from algorithms.base import BaseAlgorithm
 from tracing.schema import AlgorithmId
 
@@ -63,6 +63,22 @@ ALGORITHMS: dict[str, AlgorithmInfo] = {
             "not shrink it are absorbed into the intent for free, which is where the "
             "speed comes from. A concept is only emitted after its recursive descent, "
             "because the descent is what completes its intent."
+        ),
+    ),
+    "lcm": AlgorithmInfo(
+        id="lcm",
+        name="LCM",
+        algorithm=LCM,
+        description=(
+            "Uno, Kiyomi and Arimura's algorithm, which won the 2004 frequent-itemset "
+            "competition and is still the reference for speed. Watch it next to "
+            "Close-by-One and nothing happens: it tests the same candidates and finds "
+            "the same concepts in the same order, because its prefix-preserving "
+            "extension test is Close-by-One's canonicity test. What changed is the "
+            "price of a step. It never looks outside the current extent, and it reads "
+            "a closure off one sweep of those objects instead of deriving each "
+            "attribute separately. Compare the two in the cost panel: the search is "
+            "the same, the bill is not."
         ),
     ),
 }

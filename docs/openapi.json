@@ -335,6 +335,48 @@
           }
         }
       }
+    },
+    "/api/metrics": {
+      "post": {
+        "tags": [
+          "trace"
+        ],
+        "summary": "Metrics",
+        "description": "What each algorithm costs on this context.\n\nA benchmark, so it is slower than the other routes by design: every\nalgorithm is run several times to get a time worth quoting. Cached on the\nselection, because the answer cannot change while the context does not.",
+        "operationId": "metrics_api_metrics_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MetricsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MetricsResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -483,6 +525,92 @@
         "title": "AlgoInfo",
         "description": "Algorithm-internal detail; only present in `detailed` granularity."
       },
+      "AlgorithmCost": {
+        "properties": {
+          "algorithm": {
+            "type": "string",
+            "enum": [
+              "next_closure",
+              "close_by_one",
+              "in_close",
+              "lcm"
+            ],
+            "title": "Algorithm"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "concepts": {
+            "type": "integer",
+            "title": "Concepts"
+          },
+          "work": {
+            "type": "integer",
+            "title": "Work"
+          },
+          "cells": {
+            "type": "integer",
+            "title": "Cells"
+          },
+          "listOps": {
+            "type": "integer",
+            "title": "Listops"
+          },
+          "closures": {
+            "type": "integer",
+            "title": "Closures"
+          },
+          "candidates": {
+            "type": "integer",
+            "title": "Candidates"
+          },
+          "rejected": {
+            "type": "integer",
+            "title": "Rejected"
+          },
+          "absorbed": {
+            "type": "integer",
+            "title": "Absorbed"
+          },
+          "maxDepth": {
+            "type": "integer",
+            "title": "Maxdepth"
+          },
+          "milliseconds": {
+            "type": "number",
+            "title": "Milliseconds"
+          },
+          "peakBytes": {
+            "type": "integer",
+            "title": "Peakbytes"
+          },
+          "runs": {
+            "type": "integer",
+            "title": "Runs"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "algorithm",
+          "name",
+          "concepts",
+          "work",
+          "cells",
+          "listOps",
+          "closures",
+          "candidates",
+          "rejected",
+          "absorbed",
+          "maxDepth",
+          "milliseconds",
+          "peakBytes",
+          "runs"
+        ],
+        "title": "AlgorithmCost",
+        "description": "One algorithm's bill for enumerating a context."
+      },
       "AlgorithmSummary": {
         "properties": {
           "id": {
@@ -490,7 +618,8 @@
             "enum": [
               "next_closure",
               "close_by_one",
-              "in_close"
+              "in_close",
+              "lcm"
             ],
             "title": "Id"
           },
@@ -846,7 +975,8 @@
             "enum": [
               "next_closure",
               "close_by_one",
-              "in_close"
+              "in_close",
+              "lcm"
             ],
             "title": "Algorithm"
           },
@@ -922,6 +1052,103 @@
           "maxSteps"
         ],
         "title": "Meta"
+      },
+      "MetricsRequest": {
+        "properties": {
+          "context": {
+            "$ref": "#/components/schemas/ContextRef"
+          },
+          "objects": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Objects"
+          },
+          "attributes": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attributes"
+          },
+          "minSupport": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Minsupport",
+            "default": 0
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "context"
+        ],
+        "title": "MetricsRequest",
+        "description": "Which context to benchmark.\n\n`minSupport` is accepted (it comes from the same `Selection`) and ignored:\nit filters concepts *after* enumeration, so it cannot change how hard the\nalgorithms worked to find them."
+      },
+      "MetricsResponse": {
+        "properties": {
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/AlgorithmCost"
+            },
+            "type": "array",
+            "title": "Rows"
+          },
+          "objectCount": {
+            "type": "integer",
+            "title": "Objectcount"
+          },
+          "attributeCount": {
+            "type": "integer",
+            "title": "Attributecount"
+          },
+          "tooLarge": {
+            "type": "boolean",
+            "title": "Toolarge",
+            "default": false
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail"
+          },
+          "benchmarkCap": {
+            "type": "integer",
+            "title": "Benchmarkcap"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "rows",
+          "objectCount",
+          "attributeCount",
+          "benchmarkCap"
+        ],
+        "title": "MetricsResponse",
+        "description": "The comparison, cheapest first, or a reason there isn't one."
       },
       "RemoveEdge": {
         "properties": {
@@ -1112,7 +1339,8 @@
             "enum": [
               "next_closure",
               "close_by_one",
-              "in_close"
+              "in_close",
+              "lcm"
             ],
             "title": "Algorithm",
             "default": "next_closure"

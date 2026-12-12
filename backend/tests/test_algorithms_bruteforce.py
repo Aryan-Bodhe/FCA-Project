@@ -7,12 +7,12 @@ import random
 import pandas as pd
 import pytest
 
-from algorithms import CloseByOne, InClose, NextClosure
+from algorithms import LCM, CloseByOne, InClose, NextClosure
 from helpers import DATA_DIR, canonical, context_from_matrix
 from models import FormalContext
 from reference import bruteforce_concepts
 
-ALGORITHMS = [NextClosure, CloseByOne, InClose]
+ALGORITHMS = [NextClosure, CloseByOne, InClose, LCM]
 ALGORITHM_IDS = [a.__name__ for a in ALGORITHMS]
 
 # Edge-case contexts (rows = objects, columns = attributes).

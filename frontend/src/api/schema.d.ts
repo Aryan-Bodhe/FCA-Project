@@ -187,6 +187,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/metrics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Metrics
+         * @description What each algorithm costs on this context.
+         *
+         *     A benchmark, so it is slower than the other routes by design: every
+         *     algorithm is run several times to get a time worth quoting. Cached on the
+         *     selection, because the answer cannot change while the context does not.
+         */
+        post: operations["metrics_api_metrics_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -255,13 +279,50 @@ export interface components {
              */
             reason: string;
         };
+        /**
+         * AlgorithmCost
+         * @description One algorithm's bill for enumerating a context.
+         */
+        AlgorithmCost: {
+            /**
+             * Algorithm
+             * @enum {string}
+             */
+            algorithm: "next_closure" | "close_by_one" | "in_close" | "lcm";
+            /** Name */
+            name: string;
+            /** Concepts */
+            concepts: number;
+            /** Work */
+            work: number;
+            /** Cells */
+            cells: number;
+            /** Listops */
+            listOps: number;
+            /** Closures */
+            closures: number;
+            /** Candidates */
+            candidates: number;
+            /** Rejected */
+            rejected: number;
+            /** Absorbed */
+            absorbed: number;
+            /** Maxdepth */
+            maxDepth: number;
+            /** Milliseconds */
+            milliseconds: number;
+            /** Peakbytes */
+            peakBytes: number;
+            /** Runs */
+            runs: number;
+        };
         /** AlgorithmSummary */
         AlgorithmSummary: {
             /**
              * Id
              * @enum {string}
              */
-            id: "next_closure" | "close_by_one" | "in_close";
+            id: "next_closure" | "close_by_one" | "in_close" | "lcm";
             /** Name */
             name: string;
             /** Description */
@@ -403,7 +464,7 @@ export interface components {
              * Algorithm
              * @enum {string}
              */
-            algorithm: "next_closure" | "close_by_one" | "in_close";
+            algorithm: "next_closure" | "close_by_one" | "in_close" | "lcm";
             /**
              * Granularity
              * @enum {string}
@@ -437,6 +498,47 @@ export interface components {
              * @enum {string}
              */
             layoutMode: "additive" | "layered";
+        };
+        /**
+         * MetricsRequest
+         * @description Which context to benchmark.
+         *
+         *     `minSupport` is accepted (it comes from the same `Selection`) and ignored:
+         *     it filters concepts *after* enumeration, so it cannot change how hard the
+         *     algorithms worked to find them.
+         */
+        MetricsRequest: {
+            context: components["schemas"]["ContextRef"];
+            /** Objects */
+            objects?: string[] | null;
+            /** Attributes */
+            attributes?: string[] | null;
+            /**
+             * Minsupport
+             * @default 0
+             */
+            minSupport: number;
+        };
+        /**
+         * MetricsResponse
+         * @description The comparison, cheapest first, or a reason there isn't one.
+         */
+        MetricsResponse: {
+            /** Rows */
+            rows: components["schemas"]["AlgorithmCost"][];
+            /** Objectcount */
+            objectCount: number;
+            /** Attributecount */
+            attributeCount: number;
+            /**
+             * Toolarge
+             * @default false
+             */
+            tooLarge: boolean;
+            /** Detail */
+            detail?: string | null;
+            /** Benchmarkcap */
+            benchmarkCap: number;
         };
         /** RemoveEdge */
         RemoveEdge: {
@@ -500,7 +602,7 @@ export interface components {
              * @default next_closure
              * @enum {string}
              */
-            algorithm: "next_closure" | "close_by_one" | "in_close";
+            algorithm: "next_closure" | "close_by_one" | "in_close" | "lcm";
             /**
              * Granularity
              * @default concept
@@ -772,6 +874,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Trace"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    metrics_api_metrics_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MetricsRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MetricsResponse"];
                 };
             };
             /** @description Validation Error */

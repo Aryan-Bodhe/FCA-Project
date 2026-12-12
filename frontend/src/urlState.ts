@@ -6,6 +6,7 @@
  * what identifies the view is stored; transient things (hover, pin, playing)
  * are not.
  */
+import type { AlgorithmId } from "./api/types";
 import type { AppState } from "./state/store";
 
 type Shared = Pick<
@@ -20,6 +21,24 @@ type Shared = Pick<
   | "selectedAttributes"
   | "selectedObjects"
 >;
+
+/*
+ * The ids a link may carry. A hardcoded list here once fell behind the API and
+ * silently dropped `lcm` from shared links -- the page opened on the wrong
+ * algorithm with no error anywhere. `Covers` makes that a compile error
+ * instead: add an algorithm to the backend, regenerate the types, and this
+ * file stops building until the id is added here.
+ */
+const ALGORITHM_IDS = ["next_closure", "close_by_one", "in_close", "lcm"] as const;
+
+type Covers = Exclude<AlgorithmId, (typeof ALGORITHM_IDS)[number]> extends never
+  ? typeof ALGORITHM_IDS
+  : ["urlState.ts is missing an algorithm id that the API now serves"];
+
+const KNOWN_ALGORITHMS: Covers = ALGORITHM_IDS;
+
+const isAlgorithm = (value: string | null): value is AlgorithmId =>
+  (KNOWN_ALGORITHMS as readonly string[]).includes(value ?? "");
 
 const LIST_SEPARATOR = "\u001f"; // a separator no label will contain
 
@@ -47,9 +66,7 @@ export function readUrlState(search: string = window.location.search): Partial<A
   else if (dataset) state.context = { kind: "dataset", id: dataset };
 
   const algorithm = params.get("algorithm");
-  if (algorithm === "next_closure" || algorithm === "close_by_one" || algorithm === "in_close") {
-    state.algorithm = algorithm;
-  }
+  if (isAlgorithm(algorithm)) state.algorithm = algorithm;
 
   const granularity = params.get("granularity");
   if (granularity === "concept" || granularity === "detailed") state.granularity = granularity;

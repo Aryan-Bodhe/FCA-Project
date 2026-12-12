@@ -27,7 +27,65 @@ const ALGORITHMS = [
   { id: "next_closure", name: "NextClosure", description: "Ganter's algorithm.", supportsDetailed: true },
   { id: "close_by_one", name: "Close-by-One", description: "Kuznetsov's algorithm.", supportsDetailed: true },
   { id: "in_close", name: "In-Close", description: "Andrews' algorithm.", supportsDetailed: true },
+  { id: "lcm", name: "LCM", description: "Uno's algorithm.", supportsDetailed: true },
 ];
+
+/** Shaped like the real /api/metrics body, sorted cheapest first. */
+const METRICS = {
+  rows: [
+    cost("lcm", "LCM", { work: 348, cells: 240, listOps: 108, closures: 20, maxDepth: 4 }),
+    cost("in_close", "In-Close", {
+      work: 400,
+      cells: 305,
+      listOps: 95,
+      closures: 1,
+      absorbed: 7,
+      maxDepth: 3,
+    }),
+    cost("next_closure", "NextClosure", {
+      work: 900,
+      cells: 579,
+      listOps: 321,
+      closures: 20,
+      maxDepth: 0,
+    }),
+    cost("close_by_one", "Close-by-One", {
+      work: 1044,
+      cells: 664,
+      listOps: 380,
+      closures: 20,
+      maxDepth: 4,
+    }),
+  ],
+  objectCount: 5,
+  attributeCount: 9,
+  tooLarge: false,
+  benchmarkCap: 1000,
+};
+
+function cost(
+  algorithm: string,
+  name: string,
+  over: Partial<Record<string, number>>,
+) {
+  return {
+    algorithm,
+    name,
+    concepts: 6,
+    work: 0,
+    cells: 0,
+    listOps: 0,
+    closures: 0,
+    candidates: 19,
+    rejected: 14,
+    absorbed: 0,
+    maxDepth: 0,
+    milliseconds: 0.25,
+    peakBytes: 4096,
+    runs: 7,
+    ...over,
+  };
+}
 
 const LIMITS = {
   maxObjects: 200,
@@ -51,6 +109,7 @@ const DETAIL = {
 };
 
 let served = traces.nextClosure;
+let metricsBody: unknown = METRICS;
 
 function stubFetch() {
   return vi.fn(async (input: RequestInfo | URL) => {
@@ -76,6 +135,7 @@ function stubFetch() {
         withinDefaultLimit: true,
       });
     }
+    if (url.endsWith("/api/metrics")) return json(metricsBody);
     if (url.endsWith("/api/trace")) return json(served);
     throw new Error(`unexpected request: ${url}`);
   });
@@ -100,6 +160,7 @@ const click = (name: RegExp) => fireEvent.click(screen.getByRole("button", { nam
 
 beforeEach(() => {
   served = traces.nextClosure;
+  metricsBody = METRICS;
   clearQueryCache();
   vi.stubGlobal("fetch", stubFetch());
   window.history.replaceState(null, "", "/");
@@ -399,5 +460,85 @@ describe("the address bar", () => {
     click(/^Last step$/);
 
     await waitFor(() => expect(window.location.search).not.toContain("step="));
+  });
+});
+
+describe("the cost panel", () => {
+  const measure = async () => {
+    renderApp();
+    fireEvent.click(await screen.findByRole("button", { name: "measure" }));
+  };
+
+  it("does not benchmark until asked", async () => {
+    renderApp();
+    await screen.findByText(/Run every algorithm on this context/i);
+
+    const calls = (fetch as unknown as { mock: { calls: unknown[][] } }).mock.calls;
+    expect(calls.some(([url]) => String(url).endsWith("/api/metrics"))).toBe(false);
+  });
+
+  it("shows every algorithm, cheapest first", async () => {
+    await measure();
+
+    const table = await screen.findByRole("table");
+    const names = within(table)
+      .getAllByRole("row")
+      .slice(1)
+      .map((row) => row.querySelector("th button")?.textContent);
+    expect(names).toEqual(["LCM", "In-Close", "NextClosure", "Close-by-One"]);
+  });
+
+  it("says how far apart the ends of the table are", async () => {
+    await measure();
+    // 1044 / 348 = 3.0
+    expect(
+      await screen.findByText(/Close-by-One does 3.0× the work of LCM/),
+    ).toBeInTheDocument();
+  });
+
+  it("marks the algorithm currently on screen", async () => {
+    await measure();
+
+    const table = await screen.findByRole("table");
+    const current = table.querySelector("tr.current");
+    expect(current?.textContent).toContain("NextClosure");
+  });
+
+  it("switches algorithm when a name is clicked", async () => {
+    await measure();
+    await screen.findByRole("table");
+
+    fireEvent.click(screen.getByRole("button", { name: "LCM" }));
+
+    await waitFor(() =>
+      expect(new URLSearchParams(window.location.search).get("algorithm")).toBe("lcm"),
+    );
+  });
+
+  it("breaks a row down when the row is clicked", async () => {
+    await measure();
+
+    const table = await screen.findByRole("table");
+    const row = within(table).getAllByRole("row")[2]!; // In-Close
+    fireEvent.click(row);
+
+    expect(await screen.findByText("Cells read")).toBeInTheDocument();
+    expect(screen.getByText("305")).toBeInTheDocument();
+    expect(screen.getByText(/7 absorbed/)).toBeInTheDocument();
+  });
+
+  it("explains a refusal instead of showing an empty table", async () => {
+    metricsBody = {
+      rows: [],
+      objectCount: 100,
+      attributeCount: 50,
+      tooLarge: true,
+      detail: "This context has more than 1000 concepts.",
+      benchmarkCap: 1000,
+    };
+    await measure();
+
+    expect(await screen.findByText(/Too big to benchmark/i)).toBeInTheDocument();
+    expect(screen.queryByRole("table")).toBeNull();
   });
 });

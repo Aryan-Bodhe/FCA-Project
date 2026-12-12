@@ -35,6 +35,11 @@ def post_trace(client, **body):
     return client.post("/api/trace", json=payload)
 
 
+def post_metrics(client, **body):
+    payload = {"context": {"kind": "dataset", "id": "fca_airlines"}} | body
+    return client.post("/api/metrics", json=payload)
+
+
 # ----------------------------------------------------------------------- meta
 
 
@@ -165,19 +170,93 @@ def test_tracing_an_evicted_upload_is_404(client):
 # ------------------------------------------------------------------ algorithms
 
 
-def test_lists_all_three_algorithms(client):
+def test_lists_every_algorithm(client):
     body = client.get("/api/algorithms").json()
 
-    assert [entry["id"] for entry in body] == ["next_closure", "close_by_one", "in_close"]
+    assert [entry["id"] for entry in body] == [
+        "next_closure",
+        "close_by_one",
+        "in_close",
+        "lcm",
+    ]
     for entry in body:
         assert entry["supportsDetailed"] is True
         assert len(entry["description"]) > 80, "the dropdown hint has to teach something"
 
 
+# -------------------------------------------------------------------- metrics
+
+
+def test_metrics_measures_every_algorithm(client):
+    body = post_metrics(client).json()
+
+    assert [row["algorithm"] for row in body["rows"]] == sorted(
+        (row["algorithm"] for row in body["rows"]),
+        key=lambda a: next(r["work"] for r in body["rows"] if r["algorithm"] == a),
+    )
+    assert {row["algorithm"] for row in body["rows"]} == {
+        "next_closure",
+        "close_by_one",
+        "in_close",
+        "lcm",
+    }
+    assert body["tooLarge"] is False
+    assert body["objectCount"] == 5
+    assert body["attributeCount"] == 9
+    for row in body["rows"]:
+        assert row["concepts"] == 6
+        assert row["work"] > 0
+        assert row["milliseconds"] > 0
+
+
+def test_metrics_is_sorted_cheapest_first(client):
+    rows = post_metrics(client).json()["rows"]
+    assert [row["work"] for row in rows] == sorted(row["work"] for row in rows)
+
+
+def test_metrics_honours_a_sub_context(client):
+    whole = post_metrics(client).json()
+    part = post_metrics(client, attributes=["Europe", "USA"]).json()
+
+    assert part["attributeCount"] == 2
+    assert part["rows"][0]["concepts"] < whole["rows"][0]["concepts"]
+
+
+def test_metrics_refuses_a_context_it_cannot_benchmark(client):
+    response = client.post(
+        "/api/metrics",
+        json={"context": {"kind": "dataset", "id": "fca_benchmark_100x50"}},
+    )
+
+    assert response.status_code == 200, "a refusal is an answer, not an error"
+    body = response.json()
+    assert body["tooLarge"] is True
+    assert body["rows"] == []
+    assert str(body["benchmarkCap"]) in body["detail"]
+
+
+def test_metrics_ignores_min_support(client):
+    """It filters concepts after enumeration, so it cannot change the work."""
+    plain = post_metrics(client).json()
+    filtered = post_metrics(client, minSupport=3).json()
+    assert [row["work"] for row in plain["rows"]] == [
+        row["work"] for row in filtered["rows"]
+    ]
+
+
+def test_metrics_rejects_an_unknown_dataset(client):
+    response = client.post(
+        "/api/metrics", json={"context": {"kind": "dataset", "id": "nope"}}
+    )
+    assert response.status_code == 404
+
+
 # --------------------------------------------------------------------- traces
 
 
-@pytest.mark.parametrize("algorithm", ["next_closure", "close_by_one", "in_close"])
+@pytest.mark.parametrize(
+    "algorithm", ["next_closure", "close_by_one", "in_close", "lcm"]
+)
 @pytest.mark.parametrize("granularity", ["concept", "detailed"])
 def test_trace_is_schema_valid_over_http(client, algorithm, granularity):
     body = post_trace(client, algorithm=algorithm, granularity=granularity).json()

@@ -7,13 +7,13 @@ import random
 import networkx as nx
 import pytest
 
-from algorithms import CloseByOne, InClose, NextClosure
+from algorithms import LCM, CloseByOne, InClose, NextClosure
 from helpers import index_concepts, load_context
 from reference import hasse_reference
 from tracing.lattice_builder import LatticeBuilder
 from tracing.replay import GraphState, apply_op
 
-ALGORITHMS = [NextClosure, CloseByOne, InClose]
+ALGORITHMS = [NextClosure, CloseByOne, InClose, LCM]
 ALGORITHM_IDS = [a.__name__ for a in ALGORITHMS]
 DATASETS = ["fca_airlines", "fca_benchmark_20x12", "fca_benchmark_40x20"]
 

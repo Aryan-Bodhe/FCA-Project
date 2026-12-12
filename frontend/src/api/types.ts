@@ -24,6 +24,8 @@ export type DatasetSummary = S["DatasetSummary"];
 export type ContextDetail = S["ContextDetail"];
 export type AlgorithmSummary = S["AlgorithmSummary"];
 export type EstimateResponse = S["EstimateResponse"];
+export type MetricsResponse = S["MetricsResponse"];
+export type AlgorithmCost = S["AlgorithmCost"];
 export type Limits = S["Limits"];
 export type ContextRef = S["ContextRef"];
 

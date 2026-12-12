@@ -1,5 +1,6 @@
 from collections.abc import Iterator
 
+from algorithms.cost import Cost
 from models import FormalConcept, FormalContext
 from tracing.events import AlgoEvent, ConceptEvent
 
@@ -14,6 +15,9 @@ class BaseAlgorithm:
     def __init__(self, context: FormalContext):
         self.concepts: list[FormalConcept] = []
         self.context: FormalContext = context
+        #: Work done so far. Filled in as `events()` runs, so it is only
+        #: complete once the generator is exhausted. See `algorithms/cost.py`.
+        self.cost = Cost()
 
 
     def _step(self):
@@ -24,10 +28,21 @@ class BaseAlgorithm:
         pass
 
 
+    def _intersect(self, a: list[int], b: list[int]) -> list[int]:
+        """`intersection`, with its cost recorded. Use this inside algorithms."""
+        self.cost.list_ops += len(a) + len(b)
+        return intersection(a, b)
+
+    def _is_subset(self, a: list[int], b: list[int]) -> bool:
+        """`is_subset`, with its cost recorded."""
+        self.cost.list_ops += len(a) + len(b)
+        return is_subset(a, b)
+
     def derive_objects(self, m: int) -> list[int]:
         if self.context is None:
             raise ValueError("Context not initialised. Call prepare() before any other function.")
         
+        self.cost.cells += len(self.context.objects)
         result = []
         for g in self.context.objects:
             if self.context.relations[g][m]:
@@ -39,6 +54,7 @@ class BaseAlgorithm:
         if self.context is None:
             raise ValueError("Context not initialised. Call prepare() before any other function.")
         
+        self.cost.cells += len(self.context.attributes)
         result = []
         for m in self.context.attributes:
             if self.context.relations[g][m]:
@@ -52,16 +68,15 @@ class BaseAlgorithm:
         """
         if self.context is None:
             raise ValueError("Context not initialised. Call prepare() before any other function.")
-        
+
+        self.cost.closures += 1
         objs = self.context.objects
         for attr in attributes:
-            temp = self.derive_objects(attr)
-            objs = intersection(objs, temp)
+            objs = self._intersect(objs, self.derive_objects(attr))
 
         attrs = self.context.attributes
         for obj in objs:
-            temp = self.derive_attributes(obj)
-            attrs = intersection(attrs, temp)
+            attrs = self._intersect(attrs, self.derive_attributes(obj))
 
         return attrs
 
@@ -71,8 +86,7 @@ class BaseAlgorithm:
         """
         objs = self.context.objects
         for attr in attrs:
-            temp = self.derive_objects(attr)
-            objs = intersection(objs, temp)
+            objs = self._intersect(objs, self.derive_objects(attr))
         return objs
 
     def compute_intent(self, objs: list[int]):
@@ -81,8 +95,7 @@ class BaseAlgorithm:
         """
         attrs = self.context.attributes
         for obj in objs:
-            temp = self.derive_attributes(obj)
-            attrs = intersection(attrs, temp)
+            attrs = self._intersect(attrs, self.derive_attributes(obj))
         return attrs
 
 
@@ -118,13 +131,14 @@ class BaseAlgorithm:
         if self.context is None:
             raise ValueError("Context not initialised.")
 
+        self.cost.closures += 1
         objs = list(self.context.objects)
         for attr in attributes:
-            objs = intersection(objs, self.derive_objects(attr))
+            objs = self._intersect(objs, self.derive_objects(attr))
 
         attrs = list(self.context.attributes)
         for obj in objs:
-            attrs = intersection(attrs, self.derive_attributes(obj))
+            attrs = self._intersect(attrs, self.derive_attributes(obj))
 
         return objs, attrs
 

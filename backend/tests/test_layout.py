@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import pytest
 
-from algorithms import CloseByOne, InClose, NextClosure
+from algorithms import LCM, CloseByOne, InClose, NextClosure
 from helpers import context_from_matrix, load_context
 from tracing.events import ConceptEvent
 from tracing.lattice_builder import LatticeBuilder
@@ -92,7 +92,7 @@ def test_layout_is_deterministic(builders, dataset, mode):
     assert compute_layout(builder, mode) == compute_layout(builder, mode)
 
 
-@pytest.mark.parametrize("algorithm", [NextClosure, CloseByOne, InClose])
+@pytest.mark.parametrize("algorithm", [NextClosure, CloseByOne, InClose, LCM])
 def test_layout_does_not_depend_on_discovery_order(algorithm):
     """All three algorithms find the same concepts, so they must be drawn the
     same way -- only the node ids differ."""

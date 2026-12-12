@@ -11,7 +11,7 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from pydantic.alias_generators import to_camel
 
-AlgorithmId = Literal["next_closure", "close_by_one", "in_close"]
+AlgorithmId = Literal["next_closure", "close_by_one", "in_close", "lcm"]
 Granularity = Literal["concept", "detailed"]
 StepKind = Literal["init", "concept_found", "candidate", "reject", "done"]
 

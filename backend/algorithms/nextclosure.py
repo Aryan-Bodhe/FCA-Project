@@ -31,12 +31,17 @@ class NextClosure(BaseAlgorithm):
                 if m in intent:
                     continue
 
+                self.cost.candidates += 1
+                self.cost.list_ops += len(intent)
                 prefix = [i for i in intent if i < m]
                 candidate = sorted(prefix + [m])
                 candidate_extent, closure = self.closure_with_extent(candidate)
 
+                self.cost.list_ops += len(closure)
                 new_prefix = [i for i in closure if i < m]
                 is_canonical = prefix == new_prefix
+                if not is_canonical:
+                    self.cost.rejected += 1
 
                 if detail:
                     label = self.attribute_label(m)

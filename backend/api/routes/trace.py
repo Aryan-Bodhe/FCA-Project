@@ -6,7 +6,14 @@ from functools import lru_cache
 
 from fastapi import APIRouter
 
-from api.schemas import EstimateRequest, EstimateResponse, TraceRequest
+from api.schemas import (
+    AlgorithmCost,
+    EstimateRequest,
+    EstimateResponse,
+    MetricsRequest,
+    MetricsResponse,
+    TraceRequest,
+)
 from api.services import contexts
 from tracing.context_tools import (
     DEFAULT_MAX_CONCEPTS,
@@ -15,6 +22,7 @@ from tracing.context_tools import (
     count_concepts,
 )
 from tracing.generator import generate_trace
+from tracing.metrics import BENCHMARK_MAX_CONCEPTS, TooLarge, compare
 from tracing.schema import Trace
 
 router = APIRouter(tags=["trace"])
@@ -73,6 +81,42 @@ def trace(request: TraceRequest) -> Trace:
     )
 
 
+@router.post("/metrics", response_model=MetricsResponse, response_model_exclude_none=True)
+def metrics(request: MetricsRequest) -> MetricsResponse:
+    """What each algorithm costs on this context.
+
+    A benchmark, so it is slower than the other routes by design: every
+    algorithm is run several times to get a time worth quoting. Cached on the
+    selection, because the answer cannot change while the context does not.
+    """
+    _, context, _ = contexts.resolve(
+        request.context.kind, request.context.id, request.objects, request.attributes
+    )
+    rows, columns = context.shape
+    try:
+        measured = _cached_metrics(
+            request.context.kind,
+            request.context.id,
+            _key(request.objects),
+            _key(request.attributes),
+        )
+    except TooLarge as refusal:
+        return MetricsResponse(
+            rows=[],
+            object_count=rows,
+            attribute_count=columns,
+            too_large=True,
+            detail=str(refusal),
+            benchmark_cap=BENCHMARK_MAX_CONCEPTS,
+        )
+    return MetricsResponse(
+        rows=[AlgorithmCost(**vars(row)) for row in measured],
+        object_count=rows,
+        attribute_count=columns,
+        benchmark_cap=BENCHMARK_MAX_CONCEPTS,
+    )
+
+
 def _key(labels: list[str] | None) -> tuple[str, ...] | None:
     """Hashable, order-insensitive form of a selection, for the caches."""
     return None if labels is None else tuple(sorted(labels))
@@ -87,6 +131,17 @@ def _cached_estimate(kind, context_id, objects, attributes, min_support):
         None if attributes is None else list(attributes),
     )
     return count_concepts(context, min_support=min_support)
+
+
+@lru_cache(maxsize=16)
+def _cached_metrics(kind, context_id, objects, attributes):
+    _, context, _ = contexts.resolve(
+        kind,
+        context_id,
+        None if objects is None else list(objects),
+        None if attributes is None else list(attributes),
+    )
+    return compare(context)
 
 
 @lru_cache(maxsize=32)

@@ -13,11 +13,11 @@ import random
 
 import pytest
 
-from algorithms import CloseByOne, InClose, NextClosure
+from algorithms import LCM, CloseByOne, InClose, NextClosure
 from helpers import context_from_matrix, index_concepts, load_context
 from tracing.events import CandidateEvent, ConceptEvent
 
-ALGORITHMS = [NextClosure, CloseByOne, InClose]
+ALGORITHMS = [NextClosure, CloseByOne, InClose, LCM]
 DATASETS = ["fca_airlines", "fca_benchmark_20x12", "fca_benchmark_40x20"]
 
 
@@ -109,7 +109,9 @@ def test_events_is_lazy(contexts, algorithm):
 # ------------------------------------------------------- candidate bookkeeping
 
 
-@pytest.mark.parametrize("algorithm", [NextClosure, CloseByOne], ids=lambda a: a.__name__)
+@pytest.mark.parametrize(
+    "algorithm", [NextClosure, CloseByOne, LCM], ids=lambda a: a.__name__
+)
 @pytest.mark.parametrize("dataset", DATASETS)
 def test_accepted_candidate_precedes_each_concept(contexts, algorithm, dataset):
     """NextClosure and Close-by-One emit a concept as soon as a candidate passes."""

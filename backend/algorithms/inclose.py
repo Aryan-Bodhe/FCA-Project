@@ -2,7 +2,7 @@
 
 from collections.abc import Iterator
 
-from algorithms.base import BaseAlgorithm, FormalConcept, intersection, is_subset
+from algorithms.base import BaseAlgorithm, FormalConcept
 from tracing.events import AlgoEvent, CandidateEvent, ConceptEvent
 
 
@@ -26,17 +26,20 @@ class InClose(BaseAlgorithm):
         self, extent: list[int], intent: list[int], start: int, depth: int, detail: bool
     ) -> Iterator[AlgoEvent]:
         n = len(self.context.attributes)
+        self.cost.deepen(depth)
 
         for i in range(start, n):
             if i in intent:
                 continue
 
-            new_extent = intersection(extent, self.derive_objects(i))
+            self.cost.candidates += 1
+            new_extent = self._intersect(extent, self.derive_objects(i))
 
             if new_extent == extent:
                 # Shared by every object already in the extent: part of the closure.
                 # This mutates the caller's list on purpose -- the parent branch
                 # yields its concept only after this descent has completed its intent.
+                self.cost.absorbed += 1
                 intent.append(i)
                 if detail:
                     yield CandidateEvent(
@@ -57,7 +60,7 @@ class InClose(BaseAlgorithm):
 
             blocker = None
             for j in range(i):
-                if j not in intent and is_subset(new_extent, self.derive_objects(j)):
+                if j not in intent and self._is_subset(new_extent, self.derive_objects(j)):
                     blocker = j
                     break
 
@@ -88,6 +91,7 @@ class InClose(BaseAlgorithm):
                 )
 
             if blocker is not None:
+                self.cost.rejected += 1
                 continue
 
             new_intent = intent + [i]

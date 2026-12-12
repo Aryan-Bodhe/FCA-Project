@@ -7,7 +7,7 @@ import io
 import pandas as pd
 import pytest
 
-from algorithms import CloseByOne, InClose, NextClosure
+from algorithms import LCM, CloseByOne, InClose, NextClosure
 from helpers import DATA_DIR, load_context
 from models import FormalContext
 from tracing.context_tools import (
@@ -155,7 +155,7 @@ def test_restrict_rejects_an_empty_selection():
 # ------------------------------------------------------------------- iceberg
 
 
-@pytest.mark.parametrize("algorithm", [NextClosure, CloseByOne, InClose])
+@pytest.mark.parametrize("algorithm", [NextClosure, CloseByOne, InClose, LCM])
 @pytest.mark.parametrize("dataset", ["fca_airlines", "fca_benchmark_20x12"])
 @pytest.mark.parametrize("min_support", [0, 1, 2, 5])
 def test_iceberg_keeps_exactly_the_large_extents(algorithm, dataset, min_support):

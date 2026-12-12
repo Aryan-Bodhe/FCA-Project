@@ -64,3 +64,22 @@ describe("url state", () => {
     expect(readUrlState("")).toEqual({});
   });
 });
+
+describe("algorithm ids in a link", () => {
+  /*
+   * A link is how someone sends a view to a colleague or pastes it into a
+   * report. An id the reader silently drops opens the wrong algorithm with no
+   * sign anything went wrong, which is worse than failing. `lcm` was dropped
+   * exactly that way.
+   */
+  it.each(["next_closure", "close_by_one", "in_close", "lcm"])(
+    "restores %s",
+    (algorithm) => {
+      expect(readUrlState(`?algorithm=${algorithm}`).algorithm).toBe(algorithm);
+    },
+  );
+
+  it("ignores an id it does not know", () => {
+    expect(readUrlState("?algorithm=fcbo").algorithm).toBeUndefined();
+  });
+});

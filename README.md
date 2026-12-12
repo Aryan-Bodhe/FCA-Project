@@ -4,10 +4,11 @@ A teaching tool for Formal Concept Analysis. Pick a context and an algorithm,
 press Next, and watch the concept lattice get built one concept at a time —
 with the reason each concept was found, or rejected, written out in words.
 
-Three algorithms are implemented and instrumented: **NextClosure** (Ganter),
-**Close-by-One** (Kuznetsov) and **In-Close** (Andrews). They agree on the
-concepts and disagree, interestingly, on the order they find them in — which is
-the thing this makes visible.
+Four algorithms are implemented and instrumented: **NextClosure** (Ganter 1984),
+**Close-by-One** (Kuznetsov 1993), **In-Close** (Andrews 2009) and **LCM**
+(Uno, Kiyomi & Arimura 2004). They agree on the concepts and disagree,
+interestingly, on the order they find them in — which is the thing this makes
+visible.
 
 ```text
 CSV  ─▶  FormalContext  ─▶  algorithm.events()  ─▶  Trace (JSON)  ─▶  browser
@@ -73,7 +74,7 @@ the reason in plain language and original labels:
 > and has already been visited, so the candidate is not canonical.
 
 This is the part a finished Hasse diagram can never show, and it is where the
-three algorithms visibly differ.
+four algorithms visibly differ.
 
 **Connect the table to the diagram.** The cross-table panel shows the context
 itself; pinning a concept highlights its extent rows and intent columns. The
@@ -96,6 +97,25 @@ concept, the same four bodies. That coincidence is the argument for the
 method, and the diagram shows it rather than the data asserting it. The numbers come from
 `backend/scripts/make_solar_dataset.py`, so they can be checked rather than
 trusted.
+
+**Compare what they cost.** The Cost panel benchmarks every algorithm on the
+context in front of you. `Work` counts elementary operations — one cell of the
+table read, one element of a set walked — and is exact, so it is the same
+number on any machine and can go in a report. `Closures` counts full closures,
+which is the measure of the search rather than its bookkeeping; In-Close shows
+**1**, because it closes once at the start and then only intersects extents.
+
+The surprise is LCM. It is the fastest row, and it searches *identically* to
+Close-by-One: same candidates, same canonicity decisions, same concepts in the
+same order. Its prefix-preserving extension test is Close-by-One's canonicity
+test. What it changed is the price of a step — it never looks outside the
+current extent, and it reads a whole closure off one sweep of those objects. On
+the 40×20 benchmark that is 197,026 operations against Close-by-One's
+1,154,465 — the same search, for a sixth of the price. (Those two numbers are
+exact and will reproduce anywhere; the wall-clock beside them is a measurement
+and moves by a factor of two between runs on this laptop, which is why the
+table is sorted by work and not by time.) The FIMI winner won on data
+structures, not on a better search, and the panel is where you can see that.
 
 **Bring your own data.** Upload a CSV in the same shape as `data/` (first column
 object ids, the rest 0/1 attributes). It is validated and held in memory only —
@@ -153,7 +173,7 @@ backend/
   tracing/     events -> Trace: lattice_builder, layout, messages, generator,
                schema (Pydantic), replay, context_tools (limits, iceberg)
   api/         FastAPI app: datasets, algorithms, estimate, trace
-  tests/       653 tests
+  tests/       862 tests
   graphing/    the older matplotlib lattice, used by main.py, not by the API
 frontend/
   src/api/     typed client generated from docs/openapi.json
@@ -188,10 +208,10 @@ make check        # everything: ruff, eslint, tsc, 623 pytest, 85 vitest
 or individually:
 
 ```bash
-python3 -m pytest                  # 653, from the repository root
+python3 -m pytest                  # 862, from the repository root
 ruff check backend
 
-cd frontend && npm test            # 113, Vitest
+cd frontend && npm test            # 125, Vitest
 npm run build                      # tsc --noEmit && eslint && vite build
 ```
 

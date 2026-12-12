@@ -20,15 +20,19 @@ class CloseByOne(BaseAlgorithm):
     def _events(
         self, intent: list[int], start: int, depth: int, detail: bool
     ) -> Iterator[AlgoEvent]:
+        self.cost.deepen(depth)
         for i in range(start, len(self.context.attributes)):
             if i in intent:
                 continue
 
+            self.cost.candidates += 1
             candidate = intent + [i]
             candidate_extent, closure = self.closure_with_extent(candidate)
 
             below_i = list(range(i))
-            is_canonical = intersection(intent, below_i) == intersection(closure, below_i)
+            is_canonical = self._intersect(intent, below_i) == self._intersect(closure, below_i)
+            if not is_canonical:
+                self.cost.rejected += 1
 
             if detail:
                 label = self.attribute_label(i)
@@ -40,6 +44,8 @@ class CloseByOne(BaseAlgorithm):
                         f"discovered here."
                     )
                 else:
+                    # Explanation text only, so not charged to `cost` -- the
+                    # counters must not depend on the granularity being traced.
                     added = sorted(set(intersection(closure, below_i)) - set(intent))
                     reason = (
                         f"Closing {self.format_attributes(candidate)} pulls in "

@@ -11,6 +11,7 @@ import type {
   ContextRef,
   DatasetSummary,
   EstimateResponse,
+  MetricsResponse,
   Granularity,
   LayoutMode,
   Limits,
@@ -103,6 +104,8 @@ export const api = {
   upload: (id: string) => request<ContextDetail>(`/api/contexts/${encodeURIComponent(id)}`),
   algorithms: () => request<AlgorithmSummary[]>("/api/algorithms"),
   estimate: (selection: Selection) => postJson<EstimateResponse>("/api/estimate", selection),
+  /** Benchmarks every algorithm. Slower than the rest by design. */
+  metrics: (selection: Selection) => postJson<MetricsResponse>("/api/metrics", selection),
   trace: (params: TraceParams) => postJson<Trace>("/api/trace", params),
 
   /** Upload raw CSV text; the backend validates it and keeps it in memory. */

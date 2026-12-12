@@ -12,6 +12,7 @@ import type { Trace } from "./api/types";
 import { useQuery } from "./api/useQuery";
 import { ConceptDetails } from "./components/ConceptDetails";
 import { ContextTable } from "./components/ContextTable";
+import { CostPanel } from "./components/CostPanel";
 import { Controls } from "./components/Controls";
 import { Explanation } from "./components/Explanation";
 import { SourcePanel } from "./components/SourcePanel";
@@ -228,6 +229,7 @@ export default function App() {
             pinned={state.pinnedNode !== null}
           />
         )}
+        {trace.data && <CostPanel drawn={trace.data.meta.conceptCount} />}
         {detail.data && trace.data && graph && (
           <section className="panel">
             <div className="panel-title">
