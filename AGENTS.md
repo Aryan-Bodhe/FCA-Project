@@ -632,7 +632,7 @@ The frontend has its own suite:
 
 ```bash
 cd frontend
-npm test                 # 125 tests, Vitest
+npm test                 # 127 tests, Vitest
 npm run build            # tsc --noEmit && eslint src && vite build
 ```
 

@@ -527,6 +527,25 @@ describe("the cost panel", () => {
     expect(screen.getByText(/7 absorbed/)).toBeInTheDocument();
   });
 
+  it("shows peak memory in the table, not only in the breakdown", async () => {
+    await measure();
+
+    const table = await screen.findByRole("table");
+    // 4096 bytes -> 4.0kB, once per row and without expanding anything.
+    expect(within(table).getAllByText("4.0kB")).toHaveLength(4);
+    expect(within(table).getByRole("columnheader", { name: "Peak" })).toBeInTheDocument();
+  });
+
+  it("keeps the info marker next to the heading, not adrift in the middle", async () => {
+    renderApp();
+    const marker = await screen.findByRole("button", { name: "How this is counted" });
+    // Grouped with the title, so the title row still has exactly two children
+    // and `space-between` puts the toggle at the far end where it belongs.
+    const title = marker.closest(".panel-title");
+    expect(title?.children).toHaveLength(2);
+    expect(title?.firstElementChild?.textContent).toMatch(/^Cost/);
+  });
+
   it("explains a refusal instead of showing an empty table", async () => {
     metricsBody = {
       rows: [],

@@ -27,6 +27,11 @@ function compact(value: number): string {
   return String(value);
 }
 
+/** Peak allocation during the run. Always kB here: these contexts are small. */
+function kilobytes(bytes: number): string {
+  return `${(bytes / 1024).toFixed(1)}kB`;
+}
+
 function milliseconds(value: number): string {
   if (value >= 100) return `${Math.round(value)}ms`;
   if (value >= 10) return `${value.toFixed(1)}ms`;
@@ -51,16 +56,18 @@ export function CostPanel({ drawn }: { drawn: number }) {
   return (
     <section className="panel">
       <div className="panel-title">
-        <span>Cost</span>
-        <InfoNote label="How this is counted">
-          Every algorithm is run over the whole context, several times, and the
-          fastest run is reported. <strong>Work</strong> counts elementary
-          operations — reading one cell of the table, walking one element of a
-          set — and is exact: it is the same number on any machine.
-          <strong> Closures</strong> counts full closures of an attribute set.
-          In-Close shows 1 because that is true: it closes once at the start and
-          then only intersects extents, which is the whole idea of it.
-        </InfoNote>
+        <span className="label-row">
+          Cost
+          <InfoNote label="How this is counted">
+            Every algorithm is run over the whole context, several times, and
+            the fastest run is reported. <strong>Work</strong> counts elementary
+            operations — reading one cell of the table, walking one element of a
+            set — and is exact: it is the same number on any machine.
+            <strong> Closures</strong> counts full closures of an attribute set.
+            In-Close shows 1 because that is true: it closes once at the start and
+            then only intersects extents, which is the whole idea of it.
+          </InfoNote>
+        </span>
         <button className="ghost" onClick={() => setOpen(!open)}>
           {open ? "hide" : "measure"}
         </button>
@@ -133,6 +140,9 @@ function CostTable({
             <th scope="col" className="number">
               Time
             </th>
+            <th scope="col" className="number">
+              Peak
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -161,6 +171,9 @@ function CostTable({
               </td>
               <td className="number">{compact(row.closures)}</td>
               <td className="number">{milliseconds(row.milliseconds)}</td>
+              <td className="number" title={`${row.peakBytes.toLocaleString()} bytes`}>
+                {kilobytes(row.peakBytes)}
+              </td>
             </tr>
           ))}
         </tbody>
@@ -208,8 +221,6 @@ function CostDetail({ row }: { row: AlgorithmCost }) {
       </dd>
       <dt>Recursion depth</dt>
       <dd>{row.maxDepth === 0 ? "none — it iterates" : row.maxDepth}</dd>
-      <dt>Peak memory</dt>
-      <dd>{(row.peakBytes / 1024).toFixed(1)} kB</dd>
       <dt>Timed over</dt>
       <dd>
         {row.runs} {row.runs === 1 ? "run" : "runs"}, fastest shown

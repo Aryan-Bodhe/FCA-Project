@@ -924,9 +924,15 @@ table.cost {
 
 table.cost th,
 table.cost td {
-  padding: 5px 6px;
+  padding: 5px 0 5px 7px;
   text-align: left;
   font-weight: 400;
+}
+
+/* The name column carries "Close-by-One"; the rest are short numbers. */
+table.cost th:first-child,
+table.cost td:first-child {
+  padding-left: 0;
 }
 
 table.cost thead th {
