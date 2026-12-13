@@ -98,6 +98,17 @@ method, and the diagram shows it rather than the data asserting it. The numbers 
 `backend/scripts/make_solar_dataset.py`, so they can be checked rather than
 trusted.
 
+**See what support means.** `data/fca_shopping_baskets.csv` is sixteen
+baskets over seventeen products, and it is the same structure read as a shop
+reads it: a receipt is an object, a product is an attribute, so an intent is a
+**closed itemset** and the size of its extent is that itemset's **support**.
+Drag minimum support up and the lattice falls from 58 concepts to 42, 24, 13,
+5 -- the frequent closed itemsets, which is the iceberg lattice. The baskets
+are written rather than collected, and
+`backend/scripts/make_basket_dataset.py` says so and shows exactly what is in
+them; the implications behind the chains (`Jam` with `Butter` with `Bread`,
+`Parmesan` with `Pasta` with `Pasta_sauce`) are deliberate.
+
 **Compare what they cost.** The Cost panel benchmarks every algorithm on the
 context in front of you. `Work` counts elementary operations — one cell of the
 table read, one element of a set walked — and is exact, so it is the same
@@ -173,7 +184,7 @@ backend/
   tracing/     events -> Trace: lattice_builder, layout, messages, generator,
                schema (Pydantic), replay, context_tools (limits, iceberg)
   api/         FastAPI app: datasets, algorithms, estimate, trace
-  tests/       862 tests
+  tests/       893 tests
   graphing/    the older matplotlib lattice, used by main.py, not by the API
 frontend/
   src/api/     typed client generated from docs/openapi.json
@@ -182,9 +193,9 @@ frontend/
   src/components/  source panel, controls, explanation, cross-table
 docs/
   openapi.json, trace-format.md, examples/*.json (golden traces)
-data/          five Boolean contexts, 5x9 to 100x50
+data/          six Boolean contexts, 5x9 to 100x50
 scripts/       in backend/: export_openapi, make_example_traces,
-               make_solar_dataset (the solar-system CSV's provenance)
+               make_solar_dataset, make_basket_dataset (CSV provenance)
 papers/        the FCA visualisation paper the airlines example comes from
 ```
 
@@ -208,7 +219,7 @@ make check        # everything: ruff, eslint, tsc, 623 pytest, 85 vitest
 or individually:
 
 ```bash
-python3 -m pytest                  # 862, from the repository root
+python3 -m pytest                  # 893, from the repository root
 ruff check backend
 
 cd frontend && npm test            # 127, Vitest

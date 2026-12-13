@@ -325,6 +325,12 @@ the research scripts, rather than comparing lists.
   writes `data/fca_solar_system.csv` from a table of real measurements plus the
   thresholds that scale them. It is the dataset's provenance: the CSV is an
   artefact of it, pinned by `test_solar_dataset.py`.
+- [`backend/scripts/make_basket_dataset.py`](./backend/scripts/make_basket_dataset.py):
+  writes `data/fca_shopping_baskets.csv` from sixteen hand-written baskets. It
+  is **constructed, not collected**: say so wherever it is used. Its job is the
+  one the solar dataset cannot do -- objects are transactions, so intents are
+  closed itemsets and minimum support is the frequent-itemset problem. Pinned
+  by `test_basket_dataset.py`.
 - [`backend/scripts/make_example_traces.py`](./backend/scripts/make_example_traces.py):
   regenerates the golden traces in `docs/examples/`; `test_generator.py` checks
   they are not stale.
@@ -535,6 +541,9 @@ historical value, but do not use them as the source of truth for the active
   `test_solar_dataset.py` (that CSV still follows from the measurements, the
   ordinal scales still nest, the attribute concepts still match the
   astronomy),
+  `test_basket_dataset.py` (that CSV still follows from the baskets, the
+  product implications still nest, intents really are closed itemsets, and the
+  support profile the minimum-support demo relies on),
   `test_metrics.py` (counters exact, reproducible and independent of
   granularity; LCM searches exactly like Close-by-One and pays less; the
   `work` ordering agrees with the clock on the 40x20 benchmark),
@@ -580,6 +589,16 @@ loader uses `index_col=0`, so keep that leading identifier column.
   [`backend/scripts/make_solar_dataset.py`](./backend/scripts/make_solar_dataset.py)
   and `backend/tests/test_solar_dataset.py` fails if the CSV and the script
   disagree, so edit the script and re-run it rather than editing the CSV.
+- [`data/fca_shopping_baskets.csv`](./data/fca_shopping_baskets.csv): 16
+  baskets × 17 products, 58 concepts, the market-basket reading of a context:
+  objects are receipts, so an intent is a **closed itemset** and `|extent|` is
+  its support. Built around three product implications (`Jam` → `Butter` →
+  `Bread`, `Parmesan` → `Pasta` → `Pasta_sauce`, `Beer` → `Crisps`), which
+  give the lattice chains and give In-Close something to absorb. Concepts by
+  minimum support: 57, 42, 24, 13, 5 for k = 1..5. Synthetic; the baskets live
+  in [`backend/scripts/make_basket_dataset.py`](./backend/scripts/make_basket_dataset.py)
+  and `backend/tests/test_basket_dataset.py` fails if the CSV and the script
+  disagree, so edit the script and re-run it rather than editing the CSV.
 - [`data/fca_benchmark_20x12.csv`](./data/fca_benchmark_20x12.csv): 20
   objects × 12 generated attributes.
 - [`data/fca_benchmark_40x20.csv`](./data/fca_benchmark_40x20.csv): 40
@@ -623,7 +642,7 @@ Run the test suite from the repository root (no GUI required):
 
 ```bash
 source .venv/bin/activate
-python3 -m pytest        # 862 tests
+python3 -m pytest        # 893 tests
 ruff check backend       # the configured gate; `ruff format` is NOT used here,
                          # the repository has never been formatted with it
 ```
