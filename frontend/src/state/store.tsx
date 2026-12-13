@@ -60,7 +60,7 @@ export const initialState: AppState = {
   stepIndex: null,
   playing: false,
   speedMs: 500,
-  nodeDisplay: "hover",
+  nodeDisplay: "labels",
   pinnedNode: null,
   hoveredNode: null,
   showContextTable: false,
