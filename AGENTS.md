@@ -13,18 +13,20 @@ visualisation.
 - The repository is `Aryan-Bodhe/FCA-Project`.
 - A root `pyproject.toml` exists, but it only declares dependencies and
   tool config (pytest `testpaths`/`pythonpath`, ruff); it is **not** a package
-  definition. There is no `setup.py`, `requirements.txt`, lockfile, Makefile,
-  or CI configuration.
+  definition. There is no `setup.py`, `requirements.txt` or CI configuration.
+  There **is** a root `Makefile` (see below) and `frontend/package-lock.json`.
 - The code is not installed as a package. Imports assume `backend` is on
   `sys.path` (normally by running from `backend/` or setting
   `PYTHONPATH=backend`).
-- The current worktree may contain local changes in
-  `backend/graphing/concept_graph.py` and `backend/main.py`, an untracked
-  `backend/resch.ipynb`, an untracked root `hasse_diagram.png`, and generated
-  `__pycache__` directories. Do not discard those changes while working.
+- The current worktree may contain local changes in `backend/main.py` (the
+  research demo, which the owner edits to switch datasets) and generated
+  `__pycache__` directories. Do not discard those changes while working, and
+  stage explicit paths rather than `git add -A`.
 - `backend/temp/` and `backend/testing/` are ignored by `.gitignore`, but
   files currently exist there and are part of the local research workspace.
-- The root `app.py` and `frontend/main.py` are empty placeholders.
+  `resch.ipynb`, `hasse_diagram.png` and `gviz.py` live under `backend/temp/`.
+- The root `app.py` is an empty placeholder. `frontend/main.py` no longer
+  exists: `frontend/` is now a Vite + React + TypeScript app.
 
 ## Architecture
 
@@ -107,6 +109,17 @@ same-direction subset comparison.
 - [`.gitignore`](./.gitignore): ignores `temp/` and `testing/` by directory
   name. It does **not** currently ignore Python caches, notebook checkpoints,
   generated images, or other common build artifacts.
+- [`Makefile`](./Makefile): the entry point for running anything. Targets:
+  `install`, `run` (build + serve), `serve`, `dev` (backend + Vite), `build`,
+  `test`, `test-backend`, `test-frontend`, `lint`, `check`, `regen`, `clean`,
+  `clean-all`; `make` alone prints them. `PORT` and `VITE_PORT` are
+  overridable. Three things to know before editing it: `.ONESHELL:` is set, so
+  every `cd` must be wrapped in a subshell or it leaks into the following
+  lines; Python dependencies are read out of `pyproject.toml` with `tomllib`
+  rather than listed again, so that list stays the single source of truth; and
+  `dev` passes `FCA_API_URL` to Vite so a non-default `PORT` does not leave the
+  proxy pointing at `:8000`. It is a convenience wrapper -- every target maps
+  to a command documented in this file, and none of them is required.
 - [`app.py`](./app.py): empty root-level placeholder; no entry point.
 - [`cleanup.py`](./cleanup.py): standalone cleanup utility. It recursively
   walks from the repository root, skips `.git`, virtual environments, and
@@ -114,9 +127,9 @@ same-direction subset comparison.
   `build`, `dist`, `logs`, etc., and removes `*.pyc`, `*.pyo`, `*.log`, and
   `.coverage`. It prints every removal and a final count. It is destructive
   within its explicit allowlist; do not broaden its patterns casually.
-- [`hasse_diagram.png`](./hasse_diagram.png): local/generated PNG output,
-  currently untracked. It is not source and should not be used as an API or
-  test fixture unless deliberately promoted to a tracked asset.
+- [`README.md`](./README.md): the user-facing description -- what the tool
+  does, how to run it, the size story, the layout measurements, and the
+  repository layout. Keep its claims true; its numbers were measured.
 
 ### Models
 
@@ -142,7 +155,14 @@ same-direction subset comparison.
   exports `NextClosure`, `CloseByOne`, and `InClose` through `__all__`.
 - [`backend/algorithms/base.py`](./backend/algorithms/base.py):
   `BaseAlgorithm` owns a context and an unused `concepts` list. Its `_step()`
-  and `run()` are placeholders. `derive_objects(m)` and
+  and `run()` are placeholders; `events(detail=False)` raises
+  `NotImplementedError` and is the hook every concrete algorithm implements.
+  `closure_with_extent(A)` returns `(A', A'')` in one pass (the extent that
+  `closure_of_attributes` computes and throws away), `_concepts_from_events()`
+  maps an `events(detail=False)` stream back to labelled `FormalConcept`s, and
+  `format_objects`/`format_attributes`/`object_label`/`attribute_label` render
+  original labels **for explanation text only** -- all computation stays on
+  integer indices. `derive_objects(m)` and
   `derive_attributes(g)` scan the normalized relation. `intersection()` is a
   list-preserving helper; `is_subset()` converts both operands to sets.
   `closure_of_attributes()` computes `A''`; `compute_extent()` and
@@ -151,40 +171,74 @@ same-direction subset comparison.
   currently use linear list intersections, so performance is deliberately
   simple rather than optimized.
 - [`backend/algorithms/nextclosure.py`](./backend/algorithms/nextclosure.py):
-  `NextClosure._step(found_concept)` scans attributes in reverse lectic order,
-  creates a candidate prefix plus one attribute, closes it, and accepts it
-  only when the closure does not alter the prefix before that attribute.
-  `run()` yields the closure of the empty intent first, then repeatedly yields
-  the next closed intent until it equals all attributes or no candidate exists.
-  It is a generator; never call `len(algo.run())` without materializing it.
+  `NextClosure.events(detail)` scans attributes in reverse lectic order, creates
+  a candidate prefix plus one attribute, closes it, and accepts it only when the
+  closure does not alter the prefix before that attribute. It yields the closure
+  of the empty intent first, then the next closed intent until it equals all
+  attributes or no candidate exists. `run()` is a thin wrapper over
+  `events(detail=False)`. Both are generators; never call `len(algo.run())`
+  without materializing it.
 - [`backend/algorithms/closebyone.py`](./backend/algorithms/closebyone.py):
-  `CloseByOne._step(A, y)` recursively tests attributes from `y`, closes
-  `A + [i]`, and applies the canonical-prefix test
-  `A[:i] == C[:i]` expressed through `intersection`. `run()` yields the empty
-  closure and recursively discovered closures. It relies on attributes being
-  normalized, ordered integers.
+  `CloseByOne._events(intent, start, depth, detail)` recursively tests attributes
+  from `start`, closes `intent + [i]`, and applies the canonical-prefix test
+  `A[:i] == C[:i]` expressed through `intersection`. It emits the concept
+  immediately when a candidate passes, then descends. It relies on attributes
+  being normalized, ordered integers.
 - [`backend/algorithms/inclose.py`](./backend/algorithms/inclose.py):
-  `InClose._step(objects, attributes, index)` recursively intersects the
-  current extent with each candidate attribute extent. Attributes that do not
-  reduce the extent are appended directly; reducing candidates are accepted
-  only if no earlier unselected attribute contains the new extent. An empty
-  new extent yields the full attribute list; otherwise recursion continues and
-  then yields the new attribute list. `run()` seeds recursion from the closure
-  of the empty intent. Be careful with mutable `attributes.append(i)`: this is
-  the algorithm's current state-sharing behavior.
+  `InClose._events(extent, intent, start, depth, detail)` recursively intersects
+  the current extent with each candidate attribute extent. Attributes that do not
+  reduce the extent are appended directly (`absorbed`); reducing candidates are
+  accepted only if no earlier unselected attribute contains the new extent. An
+  empty new extent emits the full attribute list; otherwise recursion continues
+  and the concept is emitted **after** the descent. Be careful with mutable
+  `intent.append(i)`: the descent completing the parent's intent is exactly why
+  the concept trails its candidate, and it is the algorithm's state-sharing
+  behavior. Intents are sorted before being emitted (In-Close builds them out of
+  order), so `run()` now returns each concept's attributes in index order; the
+  concept sets and discovery order are unchanged.
 
-All three active implementations return labeled `FormalConcept` objects, but
-their output order is algorithm-specific. Compare concept collections using
+- [`backend/algorithms/lcm.py`](./backend/algorithms/lcm.py): `LCM` (Uno,
+  Kiyomi & Arimura 2004). Its prefix-preserving closure extension test *is*
+  Close-by-One's canonicity test, so it builds the same tree and emits the same
+  concepts in the same order -- `test_metrics.py` pins that equality, and the
+  registry description says it out loud. What differs is the cost of a node:
+  `_closure_of` reads a whole intent off one sweep of an extent (occurrence
+  deliver) instead of deriving each attribute, and candidates are filtered out
+  of the current extent rather than closed from the whole object set (the
+  conditional database). That is worth ~6x the work of Close-by-One on the
+  40x20 benchmark. Do not "simplify" it back into calls to
+  `closure_with_extent`: that would delete the entire point of the file.
+- [`backend/algorithms/cost.py`](./backend/algorithms/cost.py): the `Cost`
+  tally every algorithm carries on `self.cost`. `cells` (relation lookups) and
+  `list_ops` (elements walked by set operations) sum to `work`, the one number
+  comparable across algorithms; `closures` counts *full* closures, which is why
+  In-Close reports 1. Counters must stay independent of `detail`, so never
+  charge explanation-building to them -- `closebyone.py` keeps the free
+  `intersection` for exactly that reason, and `test_metrics.py` checks it.
+
+All four implement `events(detail=False) -> Iterator[ConceptEvent]` as the
+single source of truth, with `run()` a thin wrapper that remaps to labels, so the
+trace and the plain concept stream cannot drift (pinned by
+`backend/tests/test_events.py`). With `detail=True` they additionally emit a
+`CandidateEvent` per tested attribute, carrying an `outcome`
+(`accepted` / `rejected` / `absorbed`) and a plain-language `reason` using
+original labels. All four return labeled `FormalConcept` objects from `run()`, but
+their output order is algorithm-specific (LCM's matches Close-by-One's exactly). Compare concept collections using
 canonical sets of `(frozenset(objects), frozenset(attributes))`, as shown in
 the research scripts, rather than comparing lists.
 
 ### Graphing
 
-- [`backend/graphing/concept_graph.py`](./backend/graphing/concept_graph.py):
-  `ConceptLattice` wraps a `networkx.DiGraph`. Construction sorts concepts by
+- [`backend/graphing/concept_lattice.py`](./backend/graphing/concept_lattice.py):
+  `ConceptLattice` wraps a `networkx.DiGraph`. It is constructed empty --
+  `ConceptLattice()` -- and filled by `build(concepts)`, which sorts concepts by
   descending extent size, inserts the first as the top node, incrementally
   inserts the rest, validates node/concept counts and acyclicity, and
   finalizes compact object storage.
+
+  **This class is not used by the tracing or API path.** `backend/tracing/
+  lattice_builder.py` is, and the two are deliberately separate; see the
+  tracing section below for why.
   
   Each node initially has:
   - `objects`: the complete extent;
@@ -201,7 +255,7 @@ the research scripts, rather than comparing lists.
 
   `add_concept()` refuses changes after finalization, suppresses duplicates,
   finds immediate parents using the concept order, redirects child edges, and
-  stores only attribute deltas. `ConceptLattice([])` raises `ValueError`.
+  stores only attribute deltas. `build([])` raises `ValueError`.
   `_validate()` assumes the input order after sorting corresponds to node
   insertion order. Any changes to sorting or edge insertion must preserve
   concept reconstruction and the DAG invariant.
@@ -210,14 +264,14 @@ the research scripts, rather than comparing lists.
   vertical coordinate so the top is visually higher, labels nodes with stored
   object/attribute deltas, and renders using matplotlib. It does not save or
   return a figure explicitly.
-- [`backend/graphing/hasse_diagram.py`](./backend/graphing/hasse_diagram.py):
-  older skeletal alternative with `HasseNode` (concept plus parent/child
-  lists) and `HasseDiagram`. `construct()` is unimplemented and
-  `self.graph` starts as `None`. Do not assume it is wired to
-  `ConceptLattice`.
+  `concept_lattice.py` is the only module in `backend/graphing/`; the older
+  `hasse_diagram.py` skeleton has been removed.
 
-### Tracing (new; feeds the planned web visualiser)
+### Tracing (feeds the web visualiser)
 
+- [`backend/tracing/events.py`](./backend/tracing/events.py): internal
+  (non-Pydantic) `ConceptEvent` / `CandidateEvent` dataclasses in integer
+  indices, the hand-off from `algorithms/` to the trace generator.
 - [`backend/tracing/schema.py`](./backend/tracing/schema.py): Pydantic v2 models
   for the trace contract in `PLAN.md` §3 (`Trace`, `Meta`, `Step`, `Focus`,
   `AlgoInfo`, and the `AddNode`/`AddEdge`/`RemoveEdge` op union). JSON uses
@@ -226,6 +280,60 @@ the research scripts, rather than comparing lists.
 - [`backend/tracing/replay.py`](./backend/tracing/replay.py): `replay(trace,
   upto)` applies ops to a `GraphState` with strict validation (mirrors the
   frontend's future `stateAt`).
+- [`backend/tracing/generator.py`](./backend/tracing/generator.py):
+  `generate_trace(context, *, dataset, algorithm, granularity, max_concepts,
+  max_steps, min_support, layout_mode, restricted)` is the one entry point that
+  turns an algorithm into a `Trace`: `events()` -> min-support filter ->
+  `LatticeBuilder` -> `Step[]` -> `Trace` with a layout. Caps are not errors;
+  hitting one returns a partial trace with `meta.truncated` set and still appends
+  the `done` step. `concept_steps(trace)` filters the steps where a concept
+  appeared.
+- [`backend/tracing/registry.py`](./backend/tracing/registry.py): api id ->
+  class, display name, description, `supports_detailed`. `get(id)` raises
+  `UnknownAlgorithm` (-> HTTP 404). Adding an entry here is most of adding an
+  algorithm; the rest is `AlgorithmId` in `schema.py`, the explicit lists in
+  `backend/tests/`, and `ALGORITHM_IDS` in `frontend/src/urlState.ts` (which
+  fails to compile if it is forgotten).
+- [`backend/tracing/metrics.py`](./backend/tracing/metrics.py): `compare(context)`
+  benchmarks every registered algorithm and returns rows sorted by `work`,
+  cheapest first. Exact counters plus a best-of-n time and a `tracemalloc` peak
+  taken in a separate run, because tracing allocations halves the speed.
+  Nothing is capped mid-run -- a partial enumeration is not comparable between
+  algorithms, so a context over `BENCHMARK_MAX_CONCEPTS` (1000) raises
+  `TooLarge` and the route turns that into an answer rather than an error.
+- [`backend/tracing/messages.py`](./backend/tracing/messages.py): the sentence
+  shown at each step, written with original labels and abbreviated past
+  `LABEL_LIMIT` (8) entries.
+- [`backend/tracing/layout.py`](./backend/tracing/layout.py): diagram positions,
+  computed **once on the final lattice** and shipped in `Trace.layout` so that
+  stepping only reveals nodes instead of moving them. `y` is longest-path depth
+  (`depths()`); `x` is either the FCA additive line diagram (default: attribute
+  vectors summed over the intent, then nodes in a layer pushed apart to
+  `MIN_GAP`) or generic barycentre sweeps (`"layered"`). `count_crossings()` and
+  `minimum_separation()` exist so tests can assert layout quality. Measured:
+  additive beats layered on crossings, and the spreading step is what stops
+  distinct concepts being drawn on top of each other.
+- [`backend/tracing/context_tools.py`](./backend/tracing/context_tools.py):
+  the gate every context passes through. `validate_frame()` / `parse_csv()`
+  (non-empty, <= 200 objects x 50 attributes, unique labels, 0/1 cells) raise
+  `ContextError` (-> HTTP 422) with user-facing text; `restrict()` builds a
+  sub-context from chosen rows/columns *before* `FormalContext.from_pandas`;
+  `above_support()` is the iceberg (minimum-support) filter, an order filter of
+  the lattice; `count_concepts()` is the pre-flight estimate that stops at a cap.
+  Limits live here: `DEFAULT_MAX_CONCEPTS = 500`, `HARD_MAX_CONCEPTS = 2000`.
+- [`backend/scripts/make_solar_dataset.py`](./backend/scripts/make_solar_dataset.py):
+  writes `data/fca_solar_system.csv` from a table of real measurements plus the
+  thresholds that scale them. It is the dataset's provenance: the CSV is an
+  artefact of it, pinned by `test_solar_dataset.py`.
+- [`backend/scripts/make_basket_dataset.py`](./backend/scripts/make_basket_dataset.py):
+  writes `data/fca_shopping_baskets.csv` from sixteen hand-written baskets. It
+  is **constructed, not collected**: say so wherever it is used. Its job is the
+  one the solar dataset cannot do -- objects are transactions, so intents are
+  closed itemsets and minimum support is the frequent-itemset problem. Pinned
+  by `test_basket_dataset.py`.
+- [`backend/scripts/make_example_traces.py`](./backend/scripts/make_example_traces.py):
+  regenerates the golden traces in `docs/examples/`; `test_generator.py` checks
+  they are not stale.
 - [`backend/tracing/lattice_builder.py`](./backend/tracing/lattice_builder.py):
   `LatticeBuilder.add(extent, intent) -> StepDelta` maintains the Hasse diagram
   for concepts arriving in **any order** and reports the added/removed edges.
@@ -236,12 +344,49 @@ the research scripts, rather than comparing lists.
   extent-size-sorted input (its constructor sorts). It yields a wrong Hasse
   diagram for Close-by-One / In-Close order and for random permutations. Do not
   use it for step-by-step traces.
-- `docs/examples/tiny_trace.json`, `docs/trace-format.md`: hand-checked fixture
-  (3×3 context, 6 concepts, one in-between insertion) and a pointer to the spec.
+- `docs/examples/*.json`, `docs/trace-format.md`: `tiny_trace.json` is the
+  hand-checked fixture (3×3 context, 6 concepts, one in-between insertion); the
+  `airlines_*` files are golden traces produced by the generator script, used
+  both as regression fixtures and as the frontend's offline data.
   Note: NextClosure traces never contain `remove_edge` (lectic order visits
   superconcepts first); Close-by-One and In-Close traces do.
-- Not yet implemented (see `PLAN.md`): algorithm `events()` streams (B3/B4),
-  `generator.py`/`registry.py`/`messages.py` (B5), the FastAPI app (C1).
+- The frontend consumes these traces; see the frontend section below.
+
+### API (`backend/api/`, run with uvicorn)
+
+- [`backend/api/main.py`](./backend/api/main.py): the FastAPI app
+  (`api.main:app`). Mounts the routers under `/api`, turns the domain
+  exceptions into status codes in one place (`ContextError` -> 422,
+  `NotFound` -> 404, `UnknownAlgorithm` -> 404), allows localhost CORS, and
+  serves the built frontend from `FCA_FRONTEND_DIST` (default
+  `frontend/dist`) when it exists. `GET /api/health` and `GET /api/limits`
+  live here; `/api/limits` publishes the caps so the UI never hardcodes them.
+- [`backend/api/schemas.py`](./backend/api/schemas.py): request/response bodies
+  (camelCase, like the trace). `ContextRef` selects a `dataset` or an `upload`;
+  `Selection` adds the sub-context (`objects`/`attributes`, `None` = keep all)
+  and `minSupport`.
+- [`backend/api/services/contexts.py`](./backend/api/services/contexts.py):
+  `resolve()` is the single path every route takes to get a context -- load,
+  validate, restrict. Datasets are cached by file mtime; uploads are kept **in
+  memory only**, keyed by content hash, capped at `UPLOAD_CACHE_SIZE`, and a
+  missing one returns 404 telling the user to upload again. `load_dataset()`
+  refuses ids containing a separator or `..`.
+- [`backend/api/routes/`](./backend/api/routes/): `datasets.py`
+  (`/datasets`, `/datasets/{id}`, `POST /contexts`, `/contexts/{id}`),
+  `algorithms.py` (`/algorithms`), `trace.py` (`POST /estimate`,
+  `POST /trace`, `POST /metrics`, all LRU-cached on a normalised request key).
+  `/metrics` is a benchmark and takes about a second, so the UI only calls it
+  when asked. It ignores `minSupport` by design: that filter runs after
+  enumeration and cannot change how hard an algorithm worked.
+- [`backend/scripts/export_openapi.py`](./backend/scripts/export_openapi.py):
+  writes the committed `docs/openapi.json`, which the frontend generates its
+  TypeScript types from. `test_api.py` fails if it is stale.
+
+Run it from the repository root:
+
+```bash
+uvicorn api.main:app --app-dir backend --reload --port 8000
+```
 
 ### Entrypoints and experiments
 
@@ -256,12 +401,85 @@ the research scripts, rather than comparing lists.
   display; its import path and data path currently make “run from root” and
   “run from backend” disagree, so resolve that deliberately rather than
   papering over one symptom.
-- [`frontend/main.py`](./frontend/main.py): empty frontend placeholder.
-- [`backend/README.md`](./backend/README.md): architecture sketch for a
-  future FastAPI JSON backend plus React Flow/ELK.js UI. It is descriptive,
-  not an implementation contract yet.
-- [`frontend/README.md`](./frontend/README.md): one-line statement that the
-  frontend is for FCA algorithm visualization; no setup instructions.
+- [`backend/README.md`](./backend/README.md): the original architecture sketch,
+  which named React Flow and ELK.js. Neither was used -- layout is computed in
+  Python and shipped in the trace. Treat this file as history, not contract.
+- [`frontend/README.md`](./frontend/README.md): how to run and build the
+  frontend, its scripts, and the two invariants below.
+
+### Frontend (`frontend/`, Vite + React + TypeScript)
+
+Runtime dependencies are React and React DOM, and nothing else: no graph
+library, no state library, no CSS framework. The bundle is ~79 kB gzipped. Do
+not add one of those without a reason the existing code cannot meet -- the app
+draws circles and lines at coordinates the backend already computed.
+
+- `src/api/schema.d.ts` is **generated** from `docs/openapi.json` by
+  `npm run gen:types`. Never hand-edit it. After changing a backend schema:
+  `python3 backend/scripts/export_openapi.py` then `npm run gen:types`.
+- `src/api/client.ts`, `useQuery.ts`: the typed client and a ~50-line cache
+  with a stale-response guard. `clearQueryCache()` exists for tests.
+- `src/state/store.tsx`: one `useReducer` behind context. `stepIndex` is
+  `number | null`, where **`null` means "the end"**: changing any setting parks
+  the view there, so the lattice someone just asked for is on screen whole the
+  moment its trace arrives, with no frame at step 0 and nothing to resolve in
+  an effect. Pressing play rewinds to 0 and builds it. `resolveStep()` turns it
+  into a number against the trace being rendered. **The store holds no
+  copy of the trace's length.** Actions that move the step index
+  (`goTo`, `step`, `last`, `nextConcept`, `setPlaying`) carry `stepCount`,
+  which the component reads from the trace it is rendering. An earlier version
+  copied it into the store and the copy could lag the trace on screen, leaving
+  the transport disabled. Do not reintroduce the copy.
+- `src/stepping/stateAt.ts`: `createStepper(trace)` replays ops with a
+  checkpoint every 25 steps. It is the TypeScript mirror of
+  `backend/tracing/replay.py`; change one, change the other.
+- `src/lattice/`: `LatticeCanvas.tsx` (SVG, pan/zoom, node states, ghost edges
+  for `focus.removedEdges`), `graph.ts` (adjacency, reduced labelling),
+  `exportImage.ts` (SVG/PNG/JSON export; it reads the page's own CSS rules
+  back out of `document.styleSheets` rather than duplicating them).
+  Highlighting a concept keeps `above` and `below` apart rather than using
+  their union, because reduced labelling reads in opposite directions: an
+  attribute belongs to the highlighted intent exactly when its label sits on
+  that concept **or above**, and an object belongs to the extent exactly when
+  its label sits on it **or below**. So attribute labels dim against `above`
+  and object labels against `below`, which makes the lit labels exactly the
+  extent and intent the side panel lists. Dimming both against the union would
+  light an object labelled on an ancestor, which is not in the extent.
+  `highlight.test.ts` pins that equality over every golden trace.
+- `src/components/`: `SourcePanel` (dataset, upload, sub-context, min support,
+  live estimate), `Controls`, `Explanation`, `ConceptDetails`, `ContextTable`,
+  `Tooltip`, `InfoNote`, `CostPanel`. `CostPanel` is the algorithm comparison
+  in the right-hand column; it fetches nothing until "measure" is clicked,
+  because the endpoint behind it is a benchmark. `InfoNote` is the circled i in the left panel: it
+  opens on hover **and** focus, and its card is `position: fixed`, placed from
+  the marker's own rect. Both halves of that matter. It was a `<details>`
+  first, and expanding it reflowed the column, so the control you were reading
+  about moved out from under the pointer; and `.left` has `overflow-y: auto`,
+  which would clip an absolutely positioned card at the panel's edge. The
+  class is `info-note`, not `info`, because `.notice.info` already exists.
+- `src/styles.css`: one stylesheet driven by custom properties; light and dark
+  are the same rules with a different variable set. The layout models a
+  specimen on a lit stage, and four surfaces ordered by elevation do the work:
+  `--stage` (the canvas, deepest and coolest, with an inset shadow),
+  `--shell`, `--panel` (panels, header, transport; `--panel-read` for the
+  right-hand readout) and `--raised` (inputs, cards, toolbars). Keep new
+  surfaces on that ladder rather than inventing a fifth colour, keep blue for
+  things you can act on, and do not reintroduce `text-transform: uppercase` on
+  labels -- thirteen shouting ALL-CAPS headings were the loudest problem the
+  design pass fixed.
+- `src/urlState.ts`: query-string state, so a view is a shareable link.
+  `ALGORITHM_IDS` there must list every `AlgorithmId`; a type-level `Covers`
+  check breaks the build if it does not. An earlier hardcoded list fell behind
+  the API and silently dropped `lcm` from links, opening the wrong algorithm
+  with no error.
+- `eslint.config.js`: small on purpose. `tsc` catches most things; what it
+  cannot catch is an incomplete hook dependency list, which has caused a real
+  bug here. `react-hooks/exhaustive-deps` is an error and `npm run build` runs
+  it.
+- Tests (`npm test`, Vitest + Testing Library): `stateAt.test.ts`,
+  `graph.test.ts`, `store.test.ts`, `urlState.test.ts`,
+  `exportImage.test.ts`, and `App.test.tsx`, which drives the real component
+  tree against the golden traces in `docs/examples/`.
 
 ### Notebooks and legacy prototypes
 
@@ -317,8 +535,26 @@ historical value, but do not use them as the source of truth for the active
   (cross-algorithm agreement, pinned concept counts, first-concept-is-top,
   closed-pair validity), `test_smoke.py`, `test_lattice_builder.py` (builder vs
   an independent transitive-reduction reference, for every algorithm's order and
-  random permutations), `test_schema.py` (schema + `tiny_trace.json`). The
-  100x50 dataset is deliberately not used in tests.
+  random permutations), `test_schema.py` (schema + `tiny_trace.json`),
+  `test_events.py` (events-vs-run equality, candidate bookkeeping),
+  `test_context_tools.py` (validation, sub-contexts, iceberg, estimates),
+  `test_solar_dataset.py` (that CSV still follows from the measurements, the
+  ordinal scales still nest, the attribute concepts still match the
+  astronomy),
+  `test_basket_dataset.py` (that CSV still follows from the baskets, the
+  product implications still nest, intents really are closed itemsets, and the
+  support profile the minimum-support demo relies on),
+  `test_metrics.py` (counters exact, reproducible and independent of
+  granularity; LCM searches exactly like Close-by-One and pays less; the
+  `work` ordering agrees with the clock on the 40x20 benchmark),
+  `test_layout.py` (positions, separation, crossings),
+  `test_generator.py` (traces, truncation, golden files),
+  `test_api.py` (every route via `fastapi.testclient`, plus the static/SPA
+  layer against a stand-in dist built in a tmpdir),
+  `test_stepping.py` (Next-then-Back equality, monotone growth, node identity
+  and rejection reasons, over every dataset x algorithm x granularity a user
+  can pick). The 100x50 dataset is used only where a cap must be shown to
+  work.
 - [`backend/testing/test_algo_correctness.py`](./backend/testing/test_algo_correctness.py):
   older benchmark/correctness script intended to compare algorithms. It calls
   obsolete APIs (`algo.prepare`, constructorless algorithms, and `len` on
@@ -343,6 +579,26 @@ loader uses `index_col=0`, so keep that leading identifier column.
 - [`data/fca_airlines.csv`](./data/fca_airlines.csv): 5 airlines × 9
   attributes, the default demo. Labels include `Air_Canada`, `Europe`, and
   the source spelling `Carribean`.
+- [`data/fca_solar_system.csv`](./data/fca_solar_system.csv): 13 bodies × 18
+  attributes, 60 concepts, the real-data example with structure. Objects are
+  the eight planets and the five IAU dwarf planets; most columns are **ordinal
+  scales** (`Radius_over_1000km` ⊃ `_3000km` ⊃ `_10000km` ⊃ `_30000km` ⊃
+  `_60000km`, and likewise for distance and moon count), so the lattice
+  contains long chains rather than only a wide middle. Generated, not
+  hand-written: the measurements live in
+  [`backend/scripts/make_solar_dataset.py`](./backend/scripts/make_solar_dataset.py)
+  and `backend/tests/test_solar_dataset.py` fails if the CSV and the script
+  disagree, so edit the script and re-run it rather than editing the CSV.
+- [`data/fca_shopping_baskets.csv`](./data/fca_shopping_baskets.csv): 16
+  baskets × 17 products, 58 concepts, the market-basket reading of a context:
+  objects are receipts, so an intent is a **closed itemset** and `|extent|` is
+  its support. Built around three product implications (`Jam` → `Butter` →
+  `Bread`, `Parmesan` → `Pasta` → `Pasta_sauce`, `Beer` → `Crisps`), which
+  give the lattice chains and give In-Close something to absorb. Concepts by
+  minimum support: 57, 42, 24, 13, 5 for k = 1..5. Synthetic; the baskets live
+  in [`backend/scripts/make_basket_dataset.py`](./backend/scripts/make_basket_dataset.py)
+  and `backend/tests/test_basket_dataset.py` fails if the CSV and the script
+  disagree, so edit the script and re-run it rather than editing the CSV.
 - [`data/fca_benchmark_20x12.csv`](./data/fca_benchmark_20x12.csv): 20
   objects × 12 generated attributes.
 - [`data/fca_benchmark_40x20.csv`](./data/fca_benchmark_40x20.csv): 40
@@ -357,12 +613,21 @@ tests rather than changing `from_csv` semantics invisibly.
 
 ## Running and validating changes
 
-There is no declared environment, so first inspect the available Python and
-install only dependencies required by the code being exercised. The core
-runtime imports pandas, NetworkX, and (for drawing) matplotlib. NumPy,
-Graphviz, `fcapy`, and `fca` are used only by experiments/prototypes.
+A `.venv/` at the repository root is the working environment; activate it
+first (`source .venv/bin/activate`). Without it, `pytest`, `fastapi` and `ruff`
+are missing and the suite fails at collection. The core runtime imports pandas,
+NetworkX and Pydantic; FastAPI and uvicorn for the API; matplotlib only for the
+old demo. NumPy, Graphviz, `fcapy` and `fca` are used only by
+experiments/prototypes.
 
-From the repository root, the safest import setup is:
+To run the whole thing, `make run` (or, by hand):
+
+```bash
+cd frontend && npm install && npm run build && cd ..
+uvicorn api.main:app --app-dir backend --port 8000     # serves API + frontend
+```
+
+From the repository root, the safest import setup for the old demo is:
 
 ```bash
 PYTHONPATH=backend python3 -m backend.main
@@ -373,12 +638,29 @@ working directory and selects `TkAgg`, so a headless environment may fail at
 the display step. For algorithm-only work, use a small script or an interactive
 session with `PYTHONPATH=backend` and avoid `draw()`.
 
-Run the test suite from the repository root (needs `pandas`, `networkx`,
-`pytest`; no GUI required):
+Run the test suite from the repository root (no GUI required):
 
 ```bash
-python3 -m pytest
+source .venv/bin/activate
+python3 -m pytest        # 893 tests
+ruff check backend       # the configured gate; `ruff format` is NOT used here,
+                         # the repository has never been formatted with it
 ```
+
+The frontend has its own suite:
+
+```bash
+cd frontend
+npm test                 # 127 tests, Vitest
+npm run build            # tsc --noEmit && eslint src && vite build
+```
+
+Note that building the frontend changes backend behaviour: once
+`frontend/dist` exists, `api.main` mounts it and serves app routes at `/`.
+`/api/*` is unaffected -- unknown API paths stay a JSON 404 -- but a test that
+asserts a status code for a non-`/api` path will see a different answer
+depending on whether `dist` is present. `test_api.py` builds a stand-in dist in
+a tmpdir for that reason.
 
 Useful focused checks:
 
@@ -446,15 +728,19 @@ unasked:
 
 - `FormalContext.save()` is a placeholder.
 - `BaseAlgorithm._step()` and `BaseAlgorithm.run()` are placeholders intended
-  for an abstract base but are not abstract methods.
-- `HasseDiagram.construct()` is a placeholder.
-- Root and frontend entrypoints are empty.
-- Input dimensions and Boolean values are not validated.
-- There is no packaging, dependency pinning (pyproject.toml lists unpinned
-  dependencies), CLI, web server, or automated CI.
-- The active demo has inconsistent import/data path assumptions and requires a
-  GUI backend for drawing.
-- Existing benchmark scripts target obsolete APIs.
+  for an abstract base but are not abstract methods. Every concrete algorithm
+  overrides `events()` and inherits a working `run()`, so these are dead.
+- Root `app.py` is empty.
+- `models/` still does not validate input dimensions or coerce cells to bool.
+  Everything reaching the API does go through `tracing/context_tools.py`, which
+  validates; a `FormalContext` built directly in a script does not.
+- There is no packaging or dependency pinning (`pyproject.toml` lists unpinned
+  dependencies and is not a package definition), no CLI, and no CI. The web
+  server exists (`backend/api/`).
+- The matplotlib demo (`backend/main.py`) has inconsistent import/data path
+  assumptions and needs a GUI backend. The web app replaces it for most
+  purposes but the demo is the owner's, so leave it alone unless asked.
+- Existing benchmark scripts under `backend/testing/` target obsolete APIs.
 
 Address gaps surgically when requested; do not rewrite the research project
 into a framework as an incidental cleanup.
@@ -475,4 +761,14 @@ After editing:
 - Validate lattice reconstruction and DAG invariants when touching graphing.
 - Check paths from the intended working directory and avoid GUI-only
   validation in headless environments.
+- After changing anything the API exposes, regenerate the committed artifacts
+  or their freshness tests will fail:
+  `python3 backend/scripts/export_openapi.py` (then `npm run gen:types` in
+  `frontend/`) and `python3 backend/scripts/make_example_traces.py`.
+- Run the frontend suite too when touching `tracing/` -- the golden traces in
+  `docs/examples/` are its fixtures.
 - Update this guide if file roles, commands, public APIs, or invariants change.
+
+A note on commits in this repository: `backend/main.py` carries the owner's
+uncommitted edits. Stage explicit paths. `git add -A` has swept it into a
+commit here before.

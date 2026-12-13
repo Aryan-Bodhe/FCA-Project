@@ -6,8 +6,8 @@ is used by tests to check that a trace is internally consistent.
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass, field
-from typing import Iterable, Optional
 
 from tracing.schema import AddEdge, AddNode, GraphOp, RemoveEdge, Step, Trace
 
@@ -19,7 +19,7 @@ class GraphState:
     nodes: dict[int, tuple[frozenset[int], frozenset[int]]] = field(default_factory=dict)
     edges: set[tuple[int, int]] = field(default_factory=set)  # (parent, child)
 
-    def copy(self) -> "GraphState":
+    def copy(self) -> GraphState:
         return GraphState(dict(self.nodes), set(self.edges))
 
 
@@ -55,7 +55,7 @@ def apply_step(state: GraphState, step: Step) -> None:
         apply_op(state, op)
 
 
-def replay_steps(steps: Iterable[Step], upto: Optional[int] = None) -> GraphState:
+def replay_steps(steps: Iterable[Step], upto: int | None = None) -> GraphState:
     """State after applying steps[0..upto] (inclusive); all steps if `upto` is None."""
     state = GraphState()
     for step in steps:
@@ -65,5 +65,5 @@ def replay_steps(steps: Iterable[Step], upto: Optional[int] = None) -> GraphStat
     return state
 
 
-def replay(trace: Trace, upto: Optional[int] = None) -> GraphState:
+def replay(trace: Trace, upto: int | None = None) -> GraphState:
     return replay_steps(trace.steps, upto)

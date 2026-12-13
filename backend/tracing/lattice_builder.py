@@ -17,8 +17,8 @@ Concepts are ordered by extent inclusion alone (intent is determined by extent).
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass, field
-from typing import Iterable, Optional
 
 from tracing.schema import AddEdge, AddNode, GraphOp, RemoveEdge
 
@@ -74,7 +74,7 @@ class LatticeBuilder:
     def intent(self, node: int) -> frozenset[int]:
         return self.nodes[node][1]
 
-    def node_id_of(self, extent: Iterable[int]) -> Optional[int]:
+    def node_id_of(self, extent: Iterable[int]) -> int | None:
         return self._by_extent.get(frozenset(extent))
 
     # ----------------------------------------------------------------- insertion

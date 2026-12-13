@@ -7,16 +7,23 @@ from __future__ import annotations
 
 import pytest
 
-from algorithms import CloseByOne, InClose, NextClosure
-
+from algorithms import LCM, CloseByOne, InClose, NextClosure
 from helpers import canonical, load_context
 
-ALGORITHMS = [NextClosure, CloseByOne, InClose]
+ALGORITHMS = [NextClosure, CloseByOne, InClose, LCM]
 ALGORITHM_IDS = [a.__name__ for a in ALGORITHMS]
-DATASETS = ["fca_airlines", "fca_benchmark_20x12", "fca_benchmark_40x20"]
+DATASETS = [
+    "fca_airlines",
+    "fca_solar_system",
+    "fca_shopping_baskets",
+    "fca_benchmark_20x12",
+    "fca_benchmark_40x20",
+]
 
 # Verified against the independent brute-force reference (backend/tests/reference.py).
 AIRLINES_CONCEPT_COUNT = 6
+SOLAR_SYSTEM_CONCEPT_COUNT = 60
+SHOPPING_BASKETS_CONCEPT_COUNT = 58
 BENCHMARK_20X12_CONCEPT_COUNT = 88
 
 
@@ -48,6 +55,16 @@ def test_no_duplicates(results, dataset, algorithm):
 def test_airlines_concept_count_is_pinned(results):
     for alg, concepts in results["fca_airlines"].items():
         assert len(concepts) == AIRLINES_CONCEPT_COUNT, alg
+
+
+def test_solar_system_concept_count_is_pinned(results):
+    for alg, concepts in results["fca_solar_system"].items():
+        assert len(concepts) == SOLAR_SYSTEM_CONCEPT_COUNT, alg
+
+
+def test_shopping_baskets_concept_count_is_pinned(results):
+    for alg, concepts in results["fca_shopping_baskets"].items():
+        assert len(concepts) == SHOPPING_BASKETS_CONCEPT_COUNT, alg
 
 
 def test_20x12_concept_count_is_pinned(results):

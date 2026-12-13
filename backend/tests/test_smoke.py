@@ -1,5 +1,4 @@
 from algorithms import NextClosure
-
 from helpers import load_context
 
 

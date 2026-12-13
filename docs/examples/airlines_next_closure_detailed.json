@@ -1,0 +1,984 @@
+{
+  "version": 1,
+  "meta": {
+    "dataset": "fca_airlines",
+    "algorithm": "next_closure",
+    "granularity": "detailed",
+    "objects": [
+      "Air_Canada",
+      "Air_New_Zealand",
+      "Nippon_Airways",
+      "Ansett_Australia",
+      "Austrian_Airlines"
+    ],
+    "attributes": [
+      "Latin_America",
+      "Europe",
+      "Canada",
+      "Asia_Pacific",
+      "Middle_East",
+      "Africa",
+      "Mexico",
+      "Carribean",
+      "USA"
+    ],
+    "conceptCount": 6,
+    "stepCount": 27,
+    "truncated": false,
+    "maxConcepts": 500,
+    "maxSteps": 20000,
+    "minSupport": 0,
+    "layoutMode": "additive"
+  },
+  "steps": [
+    {
+      "index": 0,
+      "kind": "init",
+      "message": "Context: 5 objects × 9 attributes. Algorithm: NextClosure. The lattice starts empty.",
+      "ops": [],
+      "focus": {
+        "nodes": [],
+        "addedEdges": [],
+        "removedEdges": []
+      }
+    },
+    {
+      "index": 1,
+      "kind": "concept_found",
+      "message": "Concept #0 found — extent {Air_Canada, Air_New_Zealand, Nippon_Airways, Ansett_Australia, Austrian_Airlines}, intent {Asia_Pacific}. It is the top concept.",
+      "ops": [
+        {
+          "op": "add_node",
+          "id": 0,
+          "extent": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ],
+          "intent": [
+            3
+          ]
+        }
+      ],
+      "focus": {
+        "nodes": [
+          0
+        ],
+        "addedEdges": [],
+        "removedEdges": []
+      }
+    },
+    {
+      "index": 2,
+      "kind": "reject",
+      "message": "Testing USA. Closing {Asia_Pacific, USA} pulls in {Europe}, which comes before USA in the attribute order. That closed set is earlier in lectic order and has already been visited, so the candidate is not canonical.",
+      "ops": [],
+      "focus": {
+        "nodes": [],
+        "addedEdges": [],
+        "removedEdges": []
+      },
+      "algo": {
+        "depth": 0,
+        "attribute": 8,
+        "candidateIntent": [
+          3,
+          8
+        ],
+        "candidateExtent": [
+          0,
+          1,
+          2,
+          4
+        ],
+        "closure": [
+          1,
+          3,
+          8
+        ],
+        "outcome": "rejected",
+        "accepted": false,
+        "reason": "Closing {Asia_Pacific, USA} pulls in {Europe}, which comes before USA in the attribute order. That closed set is earlier in lectic order and has already been visited, so the candidate is not canonical."
+      }
+    },
+    {
+      "index": 3,
+      "kind": "reject",
+      "message": "Testing Carribean. Closing {Asia_Pacific, Carribean} pulls in {Latin_America, Europe, Canada, Middle_East, Mexico}, which come before Carribean in the attribute order. That closed set is earlier in lectic order and has already been visited, so the candidate is not canonical.",
+      "ops": [],
+      "focus": {
+        "nodes": [],
+        "addedEdges": [],
+        "removedEdges": []
+      },
+      "algo": {
+        "depth": 0,
+        "attribute": 7,
+        "candidateIntent": [
+          3,
+          7
+        ],
+        "candidateExtent": [
+          0
+        ],
+        "closure": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          6,
+          7,
+          8
+        ],
+        "outcome": "rejected",
+        "accepted": false,
+        "reason": "Closing {Asia_Pacific, Carribean} pulls in {Latin_America, Europe, Canada, Middle_East, Mexico}, which come before Carribean in the attribute order. That closed set is earlier in lectic order and has already been visited, so the candidate is not canonical."
+      }
+    },
+    {
+      "index": 4,
+      "kind": "reject",
+      "message": "Testing Mexico. Closing {Asia_Pacific, Mexico} pulls in {Latin_America, Europe, Canada, Middle_East}, which come before Mexico in the attribute order. That closed set is earlier in lectic order and has already been visited, so the candidate is not canonical.",
+      "ops": [],
+      "focus": {
+        "nodes": [],
+        "addedEdges": [],
+        "removedEdges": []
+      },
+      "algo": {
+        "depth": 0,
+        "attribute": 6,
+        "candidateIntent": [
+          3,
+          6
+        ],
+        "candidateExtent": [
+          0
+        ],
+        "closure": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          6,
+          7,
+          8
+        ],
+        "outcome": "rejected",
+        "accepted": false,
+        "reason": "Closing {Asia_Pacific, Mexico} pulls in {Latin_America, Europe, Canada, Middle_East}, which come before Mexico in the attribute order. That closed set is earlier in lectic order and has already been visited, so the candidate is not canonical."
+      }
+    },
+    {
+      "index": 5,
+      "kind": "reject",
+      "message": "Testing Africa. Closing {Asia_Pacific, Africa} pulls in {Europe, Canada, Middle_East}, which come before Africa in the attribute order. That closed set is earlier in lectic order and has already been visited, so the candidate is not canonical.",
+      "ops": [],
+      "focus": {
+        "nodes": [],
+        "addedEdges": [],
+        "removedEdges": []
+      },
+      "algo": {
+        "depth": 0,
+        "attribute": 5,
+        "candidateIntent": [
+          3,
+          5
+        ],
+        "candidateExtent": [
+          4
+        ],
+        "closure": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          8
+        ],
+        "outcome": "rejected",
+        "accepted": false,
+        "reason": "Closing {Asia_Pacific, Africa} pulls in {Europe, Canada, Middle_East}, which come before Africa in the attribute order. That closed set is earlier in lectic order and has already been visited, so the candidate is not canonical."
+      }
+    },
+    {
+      "index": 6,
+      "kind": "reject",
+      "message": "Testing Middle_East. Closing {Asia_Pacific, Middle_East} pulls in {Europe, Canada}, which come before Middle_East in the attribute order. That closed set is earlier in lectic order and has already been visited, so the candidate is not canonical.",
+      "ops": [],
+      "focus": {
+        "nodes": [],
+        "addedEdges": [],
+        "removedEdges": []
+      },
+      "algo": {
+        "depth": 0,
+        "attribute": 4,
+        "candidateIntent": [
+          3,
+          4
+        ],
+        "candidateExtent": [
+          0,
+          4
+        ],
+        "closure": [
+          1,
+          2,
+          3,
+          4,
+          8
+        ],
+        "outcome": "rejected",
+        "accepted": false,
+        "reason": "Closing {Asia_Pacific, Middle_East} pulls in {Europe, Canada}, which come before Middle_East in the attribute order. That closed set is earlier in lectic order and has already been visited, so the candidate is not canonical."
+      }
+    },
+    {
+      "index": 7,
+      "kind": "reject",
+      "message": "Testing Canada. Closing {Canada} pulls in {Europe}, which comes before Canada in the attribute order. That closed set is earlier in lectic order and has already been visited, so the candidate is not canonical.",
+      "ops": [],
+      "focus": {
+        "nodes": [],
+        "addedEdges": [],
+        "removedEdges": []
+      },
+      "algo": {
+        "depth": 0,
+        "attribute": 2,
+        "candidateIntent": [
+          2
+        ],
+        "candidateExtent": [
+          0,
+          4
+        ],
+        "closure": [
+          1,
+          2,
+          3,
+          4,
+          8
+        ],
+        "outcome": "rejected",
+        "accepted": false,
+        "reason": "Closing {Canada} pulls in {Europe}, which comes before Canada in the attribute order. That closed set is earlier in lectic order and has already been visited, so the candidate is not canonical."
+      }
+    },
+    {
+      "index": 8,
+      "kind": "candidate",
+      "message": "Trying Europe. Closing {Europe} adds nothing before Europe, so {Europe, Asia_Pacific, USA} is the next closed set in lectic order.",
+      "ops": [],
+      "focus": {
+        "nodes": [],
+        "addedEdges": [],
+        "removedEdges": []
+      },
+      "algo": {
+        "depth": 0,
+        "attribute": 1,
+        "candidateIntent": [
+          1
+        ],
+        "candidateExtent": [
+          0,
+          1,
+          2,
+          4
+        ],
+        "closure": [
+          1,
+          3,
+          8
+        ],
+        "outcome": "accepted",
+        "accepted": true,
+        "reason": "Closing {Europe} adds nothing before Europe, so {Europe, Asia_Pacific, USA} is the next closed set in lectic order."
+      }
+    },
+    {
+      "index": 9,
+      "kind": "concept_found",
+      "message": "Concept #1 found — extent {Air_Canada, Air_New_Zealand, Nippon_Airways, Austrian_Airlines}, intent {Europe, Asia_Pacific, USA}. Inserted below #0.",
+      "ops": [
+        {
+          "op": "add_node",
+          "id": 1,
+          "extent": [
+            0,
+            1,
+            2,
+            4
+          ],
+          "intent": [
+            1,
+            3,
+            8
+          ]
+        },
+        {
+          "op": "add_edge",
+          "source": 0,
+          "target": 1
+        }
+      ],
+      "focus": {
+        "nodes": [
+          1
+        ],
+        "addedEdges": [
+          [
+            0,
+            1
+          ]
+        ],
+        "removedEdges": []
+      }
+    },
+    {
+      "index": 10,
+      "kind": "reject",
+      "message": "Testing Carribean. Closing {Europe, Asia_Pacific, Carribean} pulls in {Latin_America, Canada, Middle_East, Mexico}, which come before Carribean in the attribute order. That closed set is earlier in lectic order and has already been visited, so the candidate is not canonical.",
+      "ops": [],
+      "focus": {
+        "nodes": [],
+        "addedEdges": [],
+        "removedEdges": []
+      },
+      "algo": {
+        "depth": 0,
+        "attribute": 7,
+        "candidateIntent": [
+          1,
+          3,
+          7
+        ],
+        "candidateExtent": [
+          0
+        ],
+        "closure": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          6,
+          7,
+          8
+        ],
+        "outcome": "rejected",
+        "accepted": false,
+        "reason": "Closing {Europe, Asia_Pacific, Carribean} pulls in {Latin_America, Canada, Middle_East, Mexico}, which come before Carribean in the attribute order. That closed set is earlier in lectic order and has already been visited, so the candidate is not canonical."
+      }
+    },
+    {
+      "index": 11,
+      "kind": "reject",
+      "message": "Testing Mexico. Closing {Europe, Asia_Pacific, Mexico} pulls in {Latin_America, Canada, Middle_East}, which come before Mexico in the attribute order. That closed set is earlier in lectic order and has already been visited, so the candidate is not canonical.",
+      "ops": [],
+      "focus": {
+        "nodes": [],
+        "addedEdges": [],
+        "removedEdges": []
+      },
+      "algo": {
+        "depth": 0,
+        "attribute": 6,
+        "candidateIntent": [
+          1,
+          3,
+          6
+        ],
+        "candidateExtent": [
+          0
+        ],
+        "closure": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          6,
+          7,
+          8
+        ],
+        "outcome": "rejected",
+        "accepted": false,
+        "reason": "Closing {Europe, Asia_Pacific, Mexico} pulls in {Latin_America, Canada, Middle_East}, which come before Mexico in the attribute order. That closed set is earlier in lectic order and has already been visited, so the candidate is not canonical."
+      }
+    },
+    {
+      "index": 12,
+      "kind": "reject",
+      "message": "Testing Africa. Closing {Europe, Asia_Pacific, Africa} pulls in {Canada, Middle_East}, which come before Africa in the attribute order. That closed set is earlier in lectic order and has already been visited, so the candidate is not canonical.",
+      "ops": [],
+      "focus": {
+        "nodes": [],
+        "addedEdges": [],
+        "removedEdges": []
+      },
+      "algo": {
+        "depth": 0,
+        "attribute": 5,
+        "candidateIntent": [
+          1,
+          3,
+          5
+        ],
+        "candidateExtent": [
+          4
+        ],
+        "closure": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          8
+        ],
+        "outcome": "rejected",
+        "accepted": false,
+        "reason": "Closing {Europe, Asia_Pacific, Africa} pulls in {Canada, Middle_East}, which come before Africa in the attribute order. That closed set is earlier in lectic order and has already been visited, so the candidate is not canonical."
+      }
+    },
+    {
+      "index": 13,
+      "kind": "reject",
+      "message": "Testing Middle_East. Closing {Europe, Asia_Pacific, Middle_East} pulls in {Canada}, which comes before Middle_East in the attribute order. That closed set is earlier in lectic order and has already been visited, so the candidate is not canonical.",
+      "ops": [],
+      "focus": {
+        "nodes": [],
+        "addedEdges": [],
+        "removedEdges": []
+      },
+      "algo": {
+        "depth": 0,
+        "attribute": 4,
+        "candidateIntent": [
+          1,
+          3,
+          4
+        ],
+        "candidateExtent": [
+          0,
+          4
+        ],
+        "closure": [
+          1,
+          2,
+          3,
+          4,
+          8
+        ],
+        "outcome": "rejected",
+        "accepted": false,
+        "reason": "Closing {Europe, Asia_Pacific, Middle_East} pulls in {Canada}, which comes before Middle_East in the attribute order. That closed set is earlier in lectic order and has already been visited, so the candidate is not canonical."
+      }
+    },
+    {
+      "index": 14,
+      "kind": "candidate",
+      "message": "Trying Canada. Closing {Europe, Canada} adds nothing before Canada, so {Europe, Canada, Asia_Pacific, Middle_East, USA} is the next closed set in lectic order.",
+      "ops": [],
+      "focus": {
+        "nodes": [],
+        "addedEdges": [],
+        "removedEdges": []
+      },
+      "algo": {
+        "depth": 0,
+        "attribute": 2,
+        "candidateIntent": [
+          1,
+          2
+        ],
+        "candidateExtent": [
+          0,
+          4
+        ],
+        "closure": [
+          1,
+          2,
+          3,
+          4,
+          8
+        ],
+        "outcome": "accepted",
+        "accepted": true,
+        "reason": "Closing {Europe, Canada} adds nothing before Canada, so {Europe, Canada, Asia_Pacific, Middle_East, USA} is the next closed set in lectic order."
+      }
+    },
+    {
+      "index": 15,
+      "kind": "concept_found",
+      "message": "Concept #2 found — extent {Air_Canada, Austrian_Airlines}, intent {Europe, Canada, Asia_Pacific, Middle_East, USA}. Inserted below #1.",
+      "ops": [
+        {
+          "op": "add_node",
+          "id": 2,
+          "extent": [
+            0,
+            4
+          ],
+          "intent": [
+            1,
+            2,
+            3,
+            4,
+            8
+          ]
+        },
+        {
+          "op": "add_edge",
+          "source": 1,
+          "target": 2
+        }
+      ],
+      "focus": {
+        "nodes": [
+          2
+        ],
+        "addedEdges": [
+          [
+            1,
+            2
+          ]
+        ],
+        "removedEdges": []
+      }
+    },
+    {
+      "index": 16,
+      "kind": "reject",
+      "message": "Testing Carribean. Closing {Europe, Canada, Asia_Pacific, Middle_East, Carribean} pulls in {Latin_America, Mexico}, which come before Carribean in the attribute order. That closed set is earlier in lectic order and has already been visited, so the candidate is not canonical.",
+      "ops": [],
+      "focus": {
+        "nodes": [],
+        "addedEdges": [],
+        "removedEdges": []
+      },
+      "algo": {
+        "depth": 0,
+        "attribute": 7,
+        "candidateIntent": [
+          1,
+          2,
+          3,
+          4,
+          7
+        ],
+        "candidateExtent": [
+          0
+        ],
+        "closure": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          6,
+          7,
+          8
+        ],
+        "outcome": "rejected",
+        "accepted": false,
+        "reason": "Closing {Europe, Canada, Asia_Pacific, Middle_East, Carribean} pulls in {Latin_America, Mexico}, which come before Carribean in the attribute order. That closed set is earlier in lectic order and has already been visited, so the candidate is not canonical."
+      }
+    },
+    {
+      "index": 17,
+      "kind": "reject",
+      "message": "Testing Mexico. Closing {Europe, Canada, Asia_Pacific, Middle_East, Mexico} pulls in {Latin_America}, which comes before Mexico in the attribute order. That closed set is earlier in lectic order and has already been visited, so the candidate is not canonical.",
+      "ops": [],
+      "focus": {
+        "nodes": [],
+        "addedEdges": [],
+        "removedEdges": []
+      },
+      "algo": {
+        "depth": 0,
+        "attribute": 6,
+        "candidateIntent": [
+          1,
+          2,
+          3,
+          4,
+          6
+        ],
+        "candidateExtent": [
+          0
+        ],
+        "closure": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          6,
+          7,
+          8
+        ],
+        "outcome": "rejected",
+        "accepted": false,
+        "reason": "Closing {Europe, Canada, Asia_Pacific, Middle_East, Mexico} pulls in {Latin_America}, which comes before Mexico in the attribute order. That closed set is earlier in lectic order and has already been visited, so the candidate is not canonical."
+      }
+    },
+    {
+      "index": 18,
+      "kind": "candidate",
+      "message": "Trying Africa. Closing {Europe, Canada, Asia_Pacific, Middle_East, Africa} adds nothing before Africa, so {Europe, Canada, Asia_Pacific, Middle_East, Africa, USA} is the next closed set in lectic order.",
+      "ops": [],
+      "focus": {
+        "nodes": [],
+        "addedEdges": [],
+        "removedEdges": []
+      },
+      "algo": {
+        "depth": 0,
+        "attribute": 5,
+        "candidateIntent": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "candidateExtent": [
+          4
+        ],
+        "closure": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          8
+        ],
+        "outcome": "accepted",
+        "accepted": true,
+        "reason": "Closing {Europe, Canada, Asia_Pacific, Middle_East, Africa} adds nothing before Africa, so {Europe, Canada, Asia_Pacific, Middle_East, Africa, USA} is the next closed set in lectic order."
+      }
+    },
+    {
+      "index": 19,
+      "kind": "concept_found",
+      "message": "Concept #3 found — extent {Austrian_Airlines}, intent {Europe, Canada, Asia_Pacific, Middle_East, Africa, USA}. Inserted below #2.",
+      "ops": [
+        {
+          "op": "add_node",
+          "id": 3,
+          "extent": [
+            4
+          ],
+          "intent": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            8
+          ]
+        },
+        {
+          "op": "add_edge",
+          "source": 2,
+          "target": 3
+        }
+      ],
+      "focus": {
+        "nodes": [
+          3
+        ],
+        "addedEdges": [
+          [
+            2,
+            3
+          ]
+        ],
+        "removedEdges": []
+      }
+    },
+    {
+      "index": 20,
+      "kind": "reject",
+      "message": "Testing Carribean. Closing {Europe, Canada, Asia_Pacific, Middle_East, Africa, Carribean} pulls in {Latin_America, Mexico}, which come before Carribean in the attribute order. That closed set is earlier in lectic order and has already been visited, so the candidate is not canonical.",
+      "ops": [],
+      "focus": {
+        "nodes": [],
+        "addedEdges": [],
+        "removedEdges": []
+      },
+      "algo": {
+        "depth": 0,
+        "attribute": 7,
+        "candidateIntent": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          7
+        ],
+        "candidateExtent": [],
+        "closure": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
+        ],
+        "outcome": "rejected",
+        "accepted": false,
+        "reason": "Closing {Europe, Canada, Asia_Pacific, Middle_East, Africa, Carribean} pulls in {Latin_America, Mexico}, which come before Carribean in the attribute order. That closed set is earlier in lectic order and has already been visited, so the candidate is not canonical."
+      }
+    },
+    {
+      "index": 21,
+      "kind": "reject",
+      "message": "Testing Mexico. Closing {Europe, Canada, Asia_Pacific, Middle_East, Africa, Mexico} pulls in {Latin_America}, which comes before Mexico in the attribute order. That closed set is earlier in lectic order and has already been visited, so the candidate is not canonical.",
+      "ops": [],
+      "focus": {
+        "nodes": [],
+        "addedEdges": [],
+        "removedEdges": []
+      },
+      "algo": {
+        "depth": 0,
+        "attribute": 6,
+        "candidateIntent": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "candidateExtent": [],
+        "closure": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
+        ],
+        "outcome": "rejected",
+        "accepted": false,
+        "reason": "Closing {Europe, Canada, Asia_Pacific, Middle_East, Africa, Mexico} pulls in {Latin_America}, which comes before Mexico in the attribute order. That closed set is earlier in lectic order and has already been visited, so the candidate is not canonical."
+      }
+    },
+    {
+      "index": 22,
+      "kind": "candidate",
+      "message": "Trying Latin_America. Closing {Latin_America} adds nothing before Latin_America, so {Latin_America, Europe, Canada, Asia_Pacific, Middle_East, Mexico, Carribean, USA} is the next closed set in lectic order.",
+      "ops": [],
+      "focus": {
+        "nodes": [],
+        "addedEdges": [],
+        "removedEdges": []
+      },
+      "algo": {
+        "depth": 0,
+        "attribute": 0,
+        "candidateIntent": [
+          0
+        ],
+        "candidateExtent": [
+          0
+        ],
+        "closure": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          6,
+          7,
+          8
+        ],
+        "outcome": "accepted",
+        "accepted": true,
+        "reason": "Closing {Latin_America} adds nothing before Latin_America, so {Latin_America, Europe, Canada, Asia_Pacific, Middle_East, Mexico, Carribean, USA} is the next closed set in lectic order."
+      }
+    },
+    {
+      "index": 23,
+      "kind": "concept_found",
+      "message": "Concept #4 found — extent {Air_Canada}, intent {Latin_America, Europe, Canada, Asia_Pacific, Middle_East, Mexico, Carribean, USA}. Inserted below #2.",
+      "ops": [
+        {
+          "op": "add_node",
+          "id": 4,
+          "extent": [
+            0
+          ],
+          "intent": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            6,
+            7,
+            8
+          ]
+        },
+        {
+          "op": "add_edge",
+          "source": 2,
+          "target": 4
+        }
+      ],
+      "focus": {
+        "nodes": [
+          4
+        ],
+        "addedEdges": [
+          [
+            2,
+            4
+          ]
+        ],
+        "removedEdges": []
+      }
+    },
+    {
+      "index": 24,
+      "kind": "candidate",
+      "message": "Trying Africa. Closing {Latin_America, Europe, Canada, Asia_Pacific, Middle_East, Africa} adds nothing before Africa, so {Latin_America, Europe, Canada, Asia_Pacific, Middle_East, Africa, Mexico, Carribean, ... (+1 more)} is the next closed set in lectic order.",
+      "ops": [],
+      "focus": {
+        "nodes": [],
+        "addedEdges": [],
+        "removedEdges": []
+      },
+      "algo": {
+        "depth": 0,
+        "attribute": 5,
+        "candidateIntent": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "candidateExtent": [],
+        "closure": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
+        ],
+        "outcome": "accepted",
+        "accepted": true,
+        "reason": "Closing {Latin_America, Europe, Canada, Asia_Pacific, Middle_East, Africa} adds nothing before Africa, so {Latin_America, Europe, Canada, Asia_Pacific, Middle_East, Africa, Mexico, Carribean, ... (+1 more)} is the next closed set in lectic order."
+      }
+    },
+    {
+      "index": 25,
+      "kind": "concept_found",
+      "message": "Concept #5 found — extent {}, intent {Latin_America, Europe, Canada, Asia_Pacific, Middle_East, Africa, Mexico, Carribean, … (+1 more)}. Inserted below #3 and #4.",
+      "ops": [
+        {
+          "op": "add_node",
+          "id": 5,
+          "extent": [],
+          "intent": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ]
+        },
+        {
+          "op": "add_edge",
+          "source": 3,
+          "target": 5
+        },
+        {
+          "op": "add_edge",
+          "source": 4,
+          "target": 5
+        }
+      ],
+      "focus": {
+        "nodes": [
+          5
+        ],
+        "addedEdges": [
+          [
+            3,
+            5
+          ],
+          [
+            4,
+            5
+          ]
+        ],
+        "removedEdges": []
+      }
+    },
+    {
+      "index": 26,
+      "kind": "done",
+      "message": "Done: 6 concepts, 6 edges.",
+      "ops": [],
+      "focus": {
+        "nodes": [],
+        "addedEdges": [],
+        "removedEdges": []
+      }
+    }
+  ],
+  "layout": [
+    [
+      0.5,
+      0.0
+    ],
+    [
+      0.5,
+      0.25
+    ],
+    [
+      0.5,
+      0.5
+    ],
+    [
+      0.0,
+      0.75
+    ],
+    [
+      1.0,
+      0.75
+    ],
+    [
+      0.5,
+      1.0
+    ]
+  ]
+}

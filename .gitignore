@@ -13,3 +13,6 @@ __pycache__/
 # Frontend
 node_modules/
 frontend/dist/
+
+papers/
+presentation/

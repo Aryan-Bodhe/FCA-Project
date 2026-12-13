@@ -18,13 +18,15 @@
     "stepCount": 8,
     "truncated": false,
     "maxConcepts": 2000,
-    "maxSteps": 5000
+    "maxSteps": 5000,
+    "minSupport": 0,
+    "layoutMode": "additive"
   },
   "steps": [
     {
       "index": 0,
       "kind": "init",
-      "message": "Context: 3 objects \u00d7 3 attributes. Algorithm: Close-by-One. The lattice starts empty.",
+      "message": "Context: 3 objects × 3 attributes. Algorithm: Close-by-One. The lattice starts empty.",
       "ops": [],
       "focus": {
         "nodes": [],
@@ -35,7 +37,7 @@
     {
       "index": 1,
       "kind": "concept_found",
-      "message": "Concept #0 found \u2014 extent {g1, g2, g3}, intent {}. It is the top concept.",
+      "message": "Concept #0 found — extent {g1, g2, g3}, intent {}. It is the top concept.",
       "ops": [
         {
           "op": "add_node",
@@ -59,7 +61,7 @@
     {
       "index": 2,
       "kind": "concept_found",
-      "message": "Concept #1 found \u2014 extent {g3}, intent {a, b}. Inserted below #0.",
+      "message": "Concept #1 found — extent {g3}, intent {a, b}. Inserted below #0.",
       "ops": [
         {
           "op": "add_node",
@@ -94,7 +96,7 @@
     {
       "index": 3,
       "kind": "concept_found",
-      "message": "Concept #2 found \u2014 extent {}, intent {a, b, c}. Inserted below #1.",
+      "message": "Concept #2 found — extent {}, intent {a, b, c}. Inserted below #1.",
       "ops": [
         {
           "op": "add_node",
@@ -128,7 +130,7 @@
     {
       "index": 4,
       "kind": "concept_found",
-      "message": "Concept #3 found \u2014 extent {g2, g3}, intent {b}. Inserted below #0. Inserted above #1. Edge #0\u2192#1 replaced because #3 lies between them.",
+      "message": "Concept #3 found — extent {g2, g3}, intent {b}. Inserted below #0. Inserted above #1. Edge #0→#1 replaced because #3 lies between them.",
       "ops": [
         {
           "op": "add_node",
@@ -182,7 +184,7 @@
     {
       "index": 5,
       "kind": "concept_found",
-      "message": "Concept #4 found \u2014 extent {g2}, intent {b, c}. Inserted below #3. Inserted above #2.",
+      "message": "Concept #4 found — extent {g2}, intent {b, c}. Inserted below #3. Inserted above #2.",
       "ops": [
         {
           "op": "add_node",
@@ -226,7 +228,7 @@
     {
       "index": 6,
       "kind": "concept_found",
-      "message": "Concept #5 found \u2014 extent {g1, g2}, intent {c}. Inserted below #0. Inserted above #4.",
+      "message": "Concept #5 found — extent {g1, g2}, intent {c}. Inserted below #0. Inserted above #4.",
       "ops": [
         {
           "op": "add_node",
@@ -278,5 +280,31 @@
         "removedEdges": []
       }
     }
+  ],
+  "layout": [
+    [
+      0.5,
+      0.0
+    ],
+    [
+      0.125,
+      0.666667
+    ],
+    [
+      0.5,
+      1.0
+    ],
+    [
+      0.0,
+      0.333333
+    ],
+    [
+      0.875,
+      0.666667
+    ],
+    [
+      1.0,
+      0.333333
+    ]
   ]
 }
