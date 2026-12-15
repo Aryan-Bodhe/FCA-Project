@@ -25,6 +25,11 @@ demo = [
     "matplotlib",
 ]
 
+# Vercel builds the whole app into one function from this entrypoint; without
+# it the resolver would have several `main.py`/`app.py` files to choose from.
+[tool.vercel]
+entrypoint = "app:app"
+
 [tool.pytest.ini_options]
 testpaths = ["backend/tests"]
 pythonpath = ["backend"]

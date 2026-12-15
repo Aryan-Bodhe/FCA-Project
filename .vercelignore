@@ -1,0 +1,19 @@
+# Trimmed from the deployment upload. Only exclude things no build step reads:
+# `frontend/src/test/` and `docs/` must stay, because tsconfig compiles the
+# tests and they import the golden traces from `docs/examples/`.
+.venv/
+.git/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+backend/notebooks/
+backend/temp/
+backend/testing/
+
+frontend/node_modules/
+
+papers/
+presentation/

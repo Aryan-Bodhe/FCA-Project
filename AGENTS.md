@@ -25,7 +25,8 @@ visualisation.
 - `backend/temp/` and `backend/testing/` are ignored by `.gitignore`, but
   files currently exist there and are part of the local research workspace.
   `resch.ipynb`, `hasse_diagram.png` and `gviz.py` live under `backend/temp/`.
-- The root `app.py` is an empty placeholder. `frontend/main.py` no longer
+- The root `app.py` is the deployment entrypoint (it was an empty
+  placeholder until Vercel needed one). `frontend/main.py` no longer
   exists: `frontend/` is now a Vite + React + TypeScript app.
 
 ## Architecture
@@ -120,7 +121,21 @@ same-direction subset comparison.
   `dev` passes `FCA_API_URL` to Vite so a non-default `PORT` does not leave the
   proxy pointing at `:8000`. It is a convenience wrapper -- every target maps
   to a command documented in this file, and none of them is required.
-- [`app.py`](./app.py): empty root-level placeholder; no entry point.
+- [`app.py`](./app.py): the deployment entrypoint. It inserts `backend/` into
+  `sys.path` and re-exports `api.main:app`, so `uvicorn app:app` works from
+  the repository root and Vercel has a single module to build the function
+  from. It configures nothing else: serving the frontend is `api.main`'s job.
+- [`vercel.json`](./vercel.json): the whole deployment. `buildCommand` builds
+  the frontend; `functions["app.py"]` bundles `backend/`, `data/` and
+  `frontend/dist` with `includeFiles` and allows 60 s. `includeFiles` must be
+  **one** glob string -- an array is rejected -- hence the brace group.
+- [`.vercelignore`](./.vercelignore): what never reaches the bundle (tests,
+  notebooks, `.venv`, `papers/`, `presentation/`). `docs/` and
+  `frontend/src/test/` must stay: tsconfig compiles the tests and they import
+  the golden traces, so excluding them breaks `tsc --noEmit` in the build. It
+  filters the upload, not
+  files the build creates, which is why `frontend/node_modules` is excluded
+  from `includeFiles` by being outside its patterns rather than listed here.
 - [`cleanup.py`](./cleanup.py): standalone cleanup utility. It recursively
   walks from the repository root, skips `.git`, virtual environments, and
   `node_modules`, removes directories named like `__pycache__`, `.pytest_cache`,
@@ -730,13 +745,13 @@ unasked:
 - `BaseAlgorithm._step()` and `BaseAlgorithm.run()` are placeholders intended
   for an abstract base but are not abstract methods. Every concrete algorithm
   overrides `events()` and inherits a working `run()`, so these are dead.
-- Root `app.py` is empty.
 - `models/` still does not validate input dimensions or coerce cells to bool.
   Everything reaching the API does go through `tracing/context_tools.py`, which
   validates; a `FormalContext` built directly in a script does not.
 - There is no packaging or dependency pinning (`pyproject.toml` lists unpinned
   dependencies and is not a package definition), no CLI, and no CI. The web
-  server exists (`backend/api/`).
+  server exists (`backend/api/`), and `vercel.json` deploys it as one
+  serverless function; `pyproject.toml` carries `[tool.vercel] entrypoint`.
 - The matplotlib demo (`backend/main.py`) has inconsistent import/data path
   assumptions and needs a GUI backend. The web app replaces it for most
   purposes but the demo is the owner's, so leave it alone unless asked.

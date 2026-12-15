@@ -58,6 +58,44 @@ cd frontend && npm run dev     # http://localhost:5173
 
 Without a built `frontend/dist`, the backend still serves the API on its own.
 
+## Deploying it
+
+The app deploys to Vercel's free tier as a **single function**: FastAPI answers
+`/api/*` and serves the built frontend at `/` from the same process, which is
+what `mount_frontend` in `backend/api/main.py` already does locally.
+
+```bash
+npm i -g vercel
+vercel login
+vercel          # preview URL
+vercel --prod   # production
+```
+
+Importing the repository on vercel.com works the same way; leave the build
+fields in the dashboard empty, because `vercel.json` sets them.
+
+Three files are all the configuration there is:
+
+| | |
+|---|---|
+| `app.py` | the entrypoint: puts `backend/` on `sys.path`, re-exports `api.main:app` |
+| `vercel.json` | build command, which files the function bundles, 60 s limit |
+| `.vercelignore` | keeps the virtualenv, notebooks and the deck out of the upload |
+
+`pyproject.toml` names the entrypoint (`[tool.vercel] entrypoint = "app:app"`)
+and is where the Python dependencies are installed from. The build runs
+`npm ci && npm run build` in `frontend/`, so a type or lint error fails the
+deployment exactly as `make check` would.
+
+Two consequences of serverless to know about:
+
+- **Uploaded CSVs are per-instance.** They are held in memory, never written to
+  disk, so an upload can vanish between requests when a second instance starts.
+  The API answers 404 and the UI asks for the file again. The bundled datasets
+  are unaffected.
+- **The first request after an idle period is slow**, a second or two, while
+  pandas is imported. Everything after that is warm.
+
 ## What it does
 
 **Step through the construction.** First / Back / Next / Last, a slider, and
